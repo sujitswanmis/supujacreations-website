@@ -16,9 +16,10 @@ export async function POST(req) {
       );
     }
 
-    const serviceDisplay = Array.isArray(services) && services.length > 0 
-      ? services.join(', ') 
-      : (service || 'Google Sheets & MIS Automation');
+    const serviceDisplay =
+      Array.isArray(services) && services.length > 0
+        ? services.join(', ')
+        : service || 'Google Sheets & MIS Automation';
 
     // Strictly Sequential Lead ID: SPC-YYYYMMDD-000001
     const now = new Date();
@@ -36,19 +37,22 @@ export async function POST(req) {
           .select('*', { count: 'exact', head: true })
           .gte('created_at', todayStart);
 
-        if (!countError && typeof count === 'number') {
+        if (countError) {
+          console.warn('⚠️ Daily sequence count error:', countError.message);
+        } else if (typeof count === 'number') {
           sequenceNum = count + 1;
         }
       } catch (cErr) {
-        console.warn('Daily sequence count fallback:', cErr);
+        console.warn('⚠️ Daily sequence count fallback:', cErr?.message || cErr);
       }
     }
 
     const leadId = `${datePrefix}-${String(sequenceNum).padStart(6, '0')}`;
 
-    const formattedMessage = message && message.trim() 
-      ? `[Lead Ref: ${leadId}]\n\n${message.trim()}`
-      : `[Lead Ref: ${leadId}]`;
+    const formattedMessage =
+      message && message.trim()
+        ? `[Lead Ref: ${leadId}]\n\n${message.trim()}`
+        : `[Lead Ref: ${leadId}]`;
 
     const inquiryRecord = {
       name: name.trim(),
@@ -59,48 +63,91 @@ export async function POST(req) {
       message: formattedMessage,
       created_at: now.toISOString(),
       status: 'new',
-      lead_id: leadId
+      lead_id: leadId,
     };
 
     console.log('⚡ Sequential Lead Generated:', { leadId, name: inquiryRecord.name });
 
-    // Background Async Execution (Non-blocking so user gets response in <50ms)
-    (async () => {
-      // 1. Save to Supabase
-      if (supabase) {
-        try {
-          let { error } = await supabase
-            .from('supujacreationleads')
-            .insert([inquiryRecord]);
-
-          if (error && error.message && error.message.includes('lead_id')) {
-            const { lead_id, ...fallbackRecord } = inquiryRecord;
-            await supabase
-              .from('supujacreationleads')
-              .insert([fallbackRecord]);
-          }
-          console.log('✅ Background Supabase save completed for', leadId);
-        } catch (dbErr) {
-          console.error('❌ Supabase Background Error:', dbErr);
-        }
+    const saveToSupabase = async () => {
+      if (!supabase) {
+        console.warn('⚠️ Supabase client is not configured (missing URL or key).');
+        return { saved: false, error: 'Supabase client not configured' };
       }
 
-      // 2. Dispatch Email
       try {
-        await sendLeadEmailNotification({ ...inquiryRecord, leadId });
-        console.log('📧 Background Email dispatched for', leadId);
-      } catch (mailErr) {
-        console.error('❌ Background Mail Error:', mailErr);
-      }
-    })();
+        let { error } = await supabase
+          .from('supujacreationleads')
+          .insert([inquiryRecord]);
 
-    // Return instant success response in under 50ms
+        if (error && error.message && error.message.includes('lead_id')) {
+          const { lead_id, ...fallbackRecord } = inquiryRecord;
+          const fallbackRes = await supabase
+            .from('supujacreationleads')
+            .insert([fallbackRecord]);
+          error = fallbackRes.error;
+        }
+
+        if (error) {
+          console.error('❌ Supabase Insert Error:', error);
+          return { saved: false, error: error.message || 'Supabase insert failed' };
+        }
+
+        console.log('✅ Supabase save completed for', leadId);
+        return { saved: true, error: null };
+      } catch (dbErr) {
+        console.error('❌ Supabase Exception:', dbErr);
+        return { saved: false, error: dbErr?.message || 'Supabase request failed' };
+      }
+    };
+
+    const dispatchEmail = async () => {
+      try {
+        const mailRes = await sendLeadEmailNotification({ ...inquiryRecord, leadId });
+        if (!mailRes?.success) {
+          const errMsg = mailRes?.error || mailRes?.reason || 'Unknown email error';
+          console.error('❌ Email Dispatch Failed:', errMsg);
+          return { sent: false, error: errMsg };
+        }
+
+        console.log('📧 Email dispatched for', leadId, 'MessageId:', mailRes.messageId);
+        return { sent: true, error: null };
+      } catch (mailErr) {
+        console.error('❌ Mail Exception:', mailErr);
+        return { sent: false, error: mailErr?.message || 'Email dispatch failed' };
+      }
+    };
+
+    const [dbResult, emailResult] = await Promise.all([saveToSupabase(), dispatchEmail()]);
+
+    if (!dbResult.saved && !emailResult.sent) {
+      return NextResponse.json(
+        {
+          success: false,
+          leadId,
+          dbSaved: false,
+          emailSent: false,
+          error:
+            'Could not save lead or send email notification. Please check server logs or connect directly on WhatsApp.',
+          details: {
+            dbError: dbResult.error,
+            emailError: emailResult.error,
+          },
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      leadId: leadId,
-      message: 'Inquiry received successfully!'
+      leadId,
+      dbSaved: dbResult.saved,
+      emailSent: emailResult.sent,
+      warnings: {
+        dbError: dbResult.error,
+        emailError: emailResult.error,
+      },
+      message: 'Inquiry received successfully!',
     });
-
   } catch (err) {
     console.error('Contact API Error:', err);
     return NextResponse.json(

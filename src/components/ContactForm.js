@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Send, CheckCircle2, AlertCircle, X, ChevronDown, Check, Plus, MessageCircle, Sparkles } from 'lucide-react';
 
 const AVAILABLE_SERVICES = [
+  'SPC Workspace — All-in-One Business OS',
   'CRM & Lead Management System',
   'Sales & Order (S-Order) Management',
   'WhatsApp Marketing & Business API Automation',
@@ -478,7 +479,7 @@ export default function ContactForm({ defaultService = 'Google Sheets & MIS Auto
               <span>
                 {selectedServices.length > 0 
                   ? `Selected (${selectedServices.length}) — Click to add/remove more` 
-                  : 'Click to select from all 15 services...'}
+                  : `Click to select from all ${AVAILABLE_SERVICES.length} services...`}
               </span>
               <ChevronDown 
                 size={16} 
@@ -562,6 +563,7 @@ export default function ContactForm({ defaultService = 'Google Sheets & MIS Auto
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
               {[
+                'SPC Workspace — All-in-One Business OS',
                 'CRM & Lead Management System',
                 'Sales & Order (S-Order) Management',
                 'WhatsApp Marketing & Business API Automation',

@@ -3,10 +3,14 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 export const metadata = {
-  title: 'SuPuja Creations | Senior MIS & Business Automation Solutions',
-  description: 'SuPuja Creations builds practical business automation systems using Google Sheets, Google Apps Script, REST APIs, Looker Studio dashboards, and web applications to digitize manufacturing, sales, purchase, attendance, and operational workflows.',
+  title: 'SuPuja Creations | SPC Workspace (All-in-One Business OS) & Enterprise Automation',
+  description: 'SuPuja Creations builds SPC Workspace — an all-in-one CRM, Cloud Calling, AI Copilot, Live GPS Field Force, 13-Stage Order & WhatsApp Business OS — alongside custom MIS, FMS, Google Workspace & REST API automation solutions.',
   keywords: [
     'SuPuja Creations',
+    'SPC Workspace',
+    'All-in-One CRM India',
+    'Cloud Calling CRM',
+    'Field Force GPS Tracking',
     'MIS Automation Agency',
     'Business Process Automation',
     'Google Sheets Automation',
@@ -25,8 +29,8 @@ export const metadata = {
     apple: '/supuja-logo.png',
   },
   openGraph: {
-    title: 'SuPuja Creations | Senior MIS & Business Automation Solutions',
-    description: 'Practical business automation systems, Google Workspace automation, REST API integration, and FMS workflows by SuPuja Creations.',
+    title: 'SuPuja Creations | SPC Workspace (All-in-One Business OS) & Enterprise Automation',
+    description: 'SPC Workspace Business OS (CRM, Cloud Softphone, AI Copilot, Field GPS, 13-Stage Orders & WhatsApp) plus custom Google Workspace, FMS & REST API automation by SuPuja Creations.',
     url: 'https://supujacreations.com',
     siteName: 'SuPuja Creations',
     images: [
@@ -42,8 +46,8 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SuPuja Creations | Senior MIS & Business Automation Solutions',
-    description: 'Practical business automation systems using Google Sheets, Apps Script, and APIs.',
+    title: 'SuPuja Creations | SPC Workspace (All-in-One Business OS) & Enterprise Automation',
+    description: 'All-in-one SPC Workspace Business OS and custom MIS, FMS, Google Workspace & REST API automation solutions.',
     images: ['/supuja-logo.png'],
   },
 };
@@ -59,7 +63,7 @@ export default function RootLayout({ children }) {
     '@context': 'https://schema.org',
     '@type': 'ProfessionalService',
     'name': 'SuPuja Creations',
-    'description': 'Senior MIS & Business Automation Agency providing Google Sheets, Apps Script, FMS, and API automation solutions.',
+    'description': 'Enterprise Business OS (SPC Workspace) and MIS & Business Automation Agency providing CRM, Cloud Calling, Field Force, Google Workspace, FMS, and API automation solutions.',
     'url': 'https://supujacreations.com',
     'telephone': '+91-9988119276',
     'email': 'sales@supujacreations.com',

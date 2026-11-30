@@ -134,6 +134,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/spc-workspace" style={{ color: '#f5d77f', textDecoration: 'none', fontWeight: 700 }} className="footer-link">
+                  SPC Workspace (Business OS)
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" style={{ color: '#a1a1aa', textDecoration: 'none' }} className="footer-link">
                   About SuPuja Creations
                 </Link>
@@ -172,6 +177,11 @@ export default function Footer() {
               Specializations
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.86rem' }}>
+              <li>
+                <Link href="/spc-workspace#pricing" style={{ color: '#f5d77f', textDecoration: 'none', fontWeight: 600 }} className="footer-link">
+                  SPC Workspace Modular Pricing
+                </Link>
+              </li>
               <li>
                 <Link href="/services#meta-ads" style={{ color: '#a1a1aa', textDecoration: 'none' }} className="footer-link">
                   Meta Ads (Facebook & Instagram)
@@ -254,7 +264,7 @@ export default function Footer() {
                   }}
                 >
                   <Building2 size={15} />
-                  CRM Workplace Portal
+                  SPC Workspace Login
                   <ArrowUpRight size={14} />
                 </a>
               </div>

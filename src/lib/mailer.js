@@ -1,36 +1,42 @@
 import nodemailer from 'nodemailer';
 
 // Admin notification recipients
-const ADMIN_RECIPIENTS = 'sales@supujacreations.com, supujacreations@gmail.com';
+const ADMIN_RECIPIENTS = process.env.ADMIN_EMAILS || 'sales@supujacreations.com, supujacreations@gmail.com';
+const RETRYABLE_CONN_CODES = new Set(['ETIMEDOUT', 'ECONNREFUSED', 'ESOCKET', 'ENETUNREACH', 'ECONNRESET']);
+
+function createTransporter(host, port, user, pass) {
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    auth: {
+      user,
+      pass,
+    },
+  });
+}
 
 export async function sendLeadEmailNotification(lead) {
   const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER;
   const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
   const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 465;
+  const hasExplicitPort = Boolean(process.env.SMTP_PORT);
+  const primaryPort = hasExplicitPort ? parseInt(process.env.SMTP_PORT, 10) : 465;
 
   if (!smtpUser || !smtpPass) {
     console.warn('⚠️ SMTP credentials not configured (SMTP_USER/SMTP_PASS). Email notification skipped.');
-    return { skipped: true, reason: 'Missing SMTP credentials' };
+    return { success: false, skipped: true, reason: 'Missing SMTP credentials' };
   }
 
-  try {
-    const cleanPass = (smtpPass || '').replace(/[\s\u00a0]/g, '');
+  const cleanPass = (smtpPass || '').replace(/[\s\u00a0]/g, '');
+  const leadRefId = lead.lead_id || lead.leadId || `SPC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-000001`;
+  const cleanPhoneDigits = (lead.phone || '').replace(/[^0-9]/g, '');
 
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: cleanPass
-      }
-    });
-
-    const leadRefId = lead.lead_id || lead.leadId || `SPC-${new Date().toISOString().slice(0,10).replace(/-/g, '')}-000001`;
-
-    // 1. HTML Email for Admin (SuPuja Team)
-    const adminEmailHtml = `
+  // 1. HTML Email for Admin (SuPuja Team)
+  const adminEmailHtml = `
       <div style="font-family: Arial, sans-serif; background-color: #06070a; color: #f8fafc; padding: 25px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37;">
         
         <!-- Header -->
@@ -55,7 +61,7 @@ export async function sendLeadEmailNotification(lead) {
           <tr>
             <td style="padding: 10px 0; color: #f5d77f; font-weight: bold; border-bottom: 1px solid #1e2230;">Phone / WhatsApp:</td>
             <td style="padding: 10px 0; color: #4ade80; font-weight: bold; font-size: 15px; border-bottom: 1px solid #1e2230;">
-              <a href="https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}" style="color: #4ade80; text-decoration: none;">${lead.phone} 💬 (Click to WhatsApp)</a>
+              <a href="https://wa.me/${cleanPhoneDigits}" style="color: #4ade80; text-decoration: none;">${lead.phone} 💬 (Click to WhatsApp)</a>
             </td>
           </tr>
           <tr>
@@ -82,7 +88,7 @@ export async function sendLeadEmailNotification(lead) {
 
         <!-- Quick Actions -->
         <div style="text-align: center; margin-top: 25px;">
-          <a href="https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(lead.name)},%20thank%20you%20for%20contacting%20SuPuja%20Creations%20(Ref:%20${leadRefId}).%20Regarding%20your%20inquiry%20for%20${encodeURIComponent(lead.service)}:" 
+          <a href="https://wa.me/${cleanPhoneDigits}?text=Hello%20${encodeURIComponent(lead.name)},%20thank%20you%20for%20contacting%20SuPuja%20Creations%20(Ref:%20${leadRefId}).%20Regarding%20your%20inquiry%20for%20${encodeURIComponent(lead.service)}:" 
              style="background: #22c55e; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; display: inline-block; font-size: 14px;">
             Reply on WhatsApp (${leadRefId})
           </a>
@@ -97,20 +103,62 @@ export async function sendLeadEmailNotification(lead) {
       </div>
     `;
 
-    // Send Alert to Admins
-    const adminInfo = await transporter.sendMail({
-      from: `"SuPuja Creations Leads" <${smtpUser}>`,
-      to: ADMIN_RECIPIENTS,
-      subject: `🔥 [Lead #${leadRefId}] ${lead.name} - ${lead.service}`,
-      html: adminEmailHtml
-    });
+  const adminMailPayload = {
+    from: `"SuPuja Creations Leads" <${smtpUser}>`,
+    to: ADMIN_RECIPIENTS,
+    subject: `🔥 [Lead #${leadRefId}] ${lead.name} - ${lead.service}`,
+    html: adminEmailHtml,
+  };
 
-    console.log('📧 Admin email notification sent successfully. MessageId:', adminInfo.messageId);
+  let activeTransporter = createTransporter(smtpHost, primaryPort, smtpUser, cleanPass);
+  let adminInfo;
 
-    // 2. Send Auto-Confirmation to Client (if email provided)
-    if (lead.email && lead.email.includes('@')) {
-      try {
-        const clientEmailHtml = `
+  try {
+    adminInfo = await activeTransporter.sendMail(adminMailPayload);
+  } catch (primaryErr) {
+    const canFallbackTo587 =
+      !hasExplicitPort &&
+      primaryPort === 465 &&
+      RETRYABLE_CONN_CODES.has(primaryErr?.code);
+
+    if (!canFallbackTo587) {
+      console.error('❌ Failed to send lead email notification:', {
+        code: primaryErr?.code || null,
+        responseCode: primaryErr?.responseCode || null,
+        message: primaryErr?.message || String(primaryErr),
+      });
+      return {
+        success: false,
+        error: primaryErr?.message || 'SMTP delivery failed',
+        code: primaryErr?.code || null,
+      };
+    }
+
+    console.warn(`⚠️ SMTP port 465 failed (${primaryErr.code}); retrying with STARTTLS port 587...`);
+    try {
+      activeTransporter = createTransporter(smtpHost, 587, smtpUser, cleanPass);
+      adminInfo = await activeTransporter.sendMail(adminMailPayload);
+    } catch (fallbackErr) {
+      console.error('❌ Failed to send lead email notification on fallback port 587:', {
+        code: fallbackErr?.code || null,
+        responseCode: fallbackErr?.responseCode || null,
+        message: fallbackErr?.message || String(fallbackErr),
+      });
+      return {
+        success: false,
+        error: fallbackErr?.message || 'SMTP delivery failed on port 465 and 587',
+        code: fallbackErr?.code || null,
+      };
+    }
+  }
+
+  console.log('📧 Admin email notification sent successfully. MessageId:', adminInfo.messageId);
+
+  // 2. Send Auto-Confirmation to Client (if email provided)
+  let clientEmailSent = false;
+  if (lead.email && lead.email.includes('@')) {
+    try {
+      const clientEmailHtml = `
           <div style="font-family: Arial, sans-serif; background-color: #06070a; color: #f8fafc; padding: 25px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37;">
             <div style="text-align: center; margin-bottom: 20px; border-bottom: 1px solid rgba(212, 175, 55, 0.3); padding-bottom: 15px;">
               <div style="background: rgba(212, 175, 55, 0.15); border: 1px solid #d4af37; color: #f5d77f; display: inline-block; padding: 4px 12px; border-radius: 6px; font-family: monospace; font-size: 13px; font-weight: bold; margin-bottom: 8px;">
@@ -144,22 +192,22 @@ export async function sendLeadEmailNotification(lead) {
           </div>
         `;
 
-        await transporter.sendMail({
-          from: `"SuPuja Creations" <${smtpUser}>`,
-          to: lead.email,
-          subject: `[Ref #${leadRefId}] We Received Your Inquiry - SuPuja Creations`,
-          html: clientEmailHtml
-        });
-        console.log('📧 Client auto-confirmation email sent to:', lead.email);
-      } catch (clientErr) {
-        console.warn('⚠️ Could not send client auto-confirmation:', clientErr.message);
-      }
+      await activeTransporter.sendMail({
+        from: `"SuPuja Creations" <${smtpUser}>`,
+        to: lead.email,
+        subject: `[Ref #${leadRefId}] We Received Your Inquiry - SuPuja Creations`,
+        html: clientEmailHtml,
+      });
+      clientEmailSent = true;
+      console.log('📧 Client auto-confirmation email sent to:', lead.email);
+    } catch (clientErr) {
+      console.warn('⚠️ Could not send client auto-confirmation:', {
+        code: clientErr?.code || null,
+        responseCode: clientErr?.responseCode || null,
+        message: clientErr?.message || String(clientErr),
+      });
     }
-
-    return { success: true, messageId: adminInfo.messageId };
-
-  } catch (error) {
-    console.error('❌ Failed to send lead email notification:', error);
-    return { success: false, error: error.message };
   }
+
+  return { success: true, messageId: adminInfo.messageId, clientEmailSent };
 }

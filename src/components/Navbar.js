@@ -31,6 +31,7 @@ export default function Navbar() {
 
   const navLinks = [
     { name: 'Home', href: '/' },
+    { name: 'SPC Workspace', href: '/spc-workspace', highlight: true },
     { name: 'About', href: '/about' },
     { name: 'Services', href: '/services' },
     { name: 'FMS Workflows', href: '/fms' },
@@ -91,12 +92,12 @@ export default function Navbar() {
                 href={link.href} 
                 className={`nav-link ${isActive ? 'active' : ''}`}
                 style={{
-                  color: isActive ? '#f5d77f' : undefined,
-                  background: isActive ? 'rgba(212, 175, 55, 0.14)' : undefined,
-                  fontWeight: isActive ? 700 : 500,
-                  fontSize: '0.86rem',
-                  padding: '0.45rem 0.65rem',
-                  border: isActive ? '1px solid rgba(212, 175, 55, 0.3)' : '1px solid transparent'
+                  color: isActive ? '#f5d77f' : (link.highlight ? '#fde68a' : undefined),
+                  background: isActive ? 'rgba(212, 175, 55, 0.14)' : (link.highlight ? 'rgba(212, 175, 55, 0.08)' : undefined),
+                  fontWeight: isActive || link.highlight ? 700 : 500,
+                  fontSize: '0.83rem',
+                  padding: '0.42rem 0.56rem',
+                  border: isActive ? '1px solid rgba(212, 175, 55, 0.35)' : (link.highlight ? '1px solid rgba(212, 175, 55, 0.25)' : '1px solid transparent')
                 }}
               >
                 {link.name}
@@ -118,10 +119,10 @@ export default function Navbar() {
             target="_blank"
             rel="noreferrer"
             className="btn-secondary desktop-cta" 
-            style={{ padding: '0.52rem 1.05rem', fontSize: '0.86rem' }}
+            style={{ padding: '0.52rem 1.05rem', fontSize: '0.85rem' }}
           >
             <Building2 size={15} color="#f5d77f" />
-            CRM Workplace
+            SPC Workspace Login
           </a>
 
           {/* Mobile Menu Toggle Button */}
@@ -205,7 +206,7 @@ export default function Navbar() {
               style={{ width: '100%', justifyContent: 'center' }}
             >
               <Building2 size={16} color="#f5d77f" />
-              CRM Workplace Portal
+              SPC Workspace Login
             </a>
             
             <div style={{ fontSize: '0.7rem', color: '#71717a', textAlign: 'center', marginTop: '0.4rem', fontFamily: 'JetBrains Mono, monospace' }}>

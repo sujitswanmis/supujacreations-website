@@ -4,15 +4,22 @@ export const SESSION_COOKIE_NAME = 'spc_analytics_session';
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 function getAdminPassword() {
-  return process.env.ADMIN_ANALYTICS_PASSWORD || '';
+  let raw = (process.env.ADMIN_ANALYTICS_PASSWORD || '').trim();
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    raw = raw.slice(1, -1).trim();
+  }
+  return raw;
 }
 
 function getSigningSecret() {
-  return (
+  return String(
     process.env.ADMIN_ANALYTICS_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    getAdminPassword()
-  );
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      getAdminPassword()
+  ).trim();
 }
 
 export function isAdminConfigured() {
@@ -22,7 +29,8 @@ export function isAdminConfigured() {
 export function verifyAdminPassword(input) {
   const expected = getAdminPassword();
   if (!expected || typeof input !== 'string') return false;
-  const a = Buffer.from(input);
+  const trimmed = input.trim();
+  const a = Buffer.from(trimmed);
   const b = Buffer.from(expected);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);

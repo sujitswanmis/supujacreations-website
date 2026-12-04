@@ -6,6 +6,7 @@ import {
   Users,
   Repeat,
   Eye,
+  EyeOff,
   Clock,
   MessageCircle,
   UserCheck,
@@ -60,6 +61,7 @@ export default function AdminAnalyticsPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -79,7 +81,7 @@ export default function AdminAnalyticsPage() {
     try {
       const res = await fetch(
         `/api/admin/analytics?range=${encodeURIComponent(targetRange)}`,
-        { cache: 'no-store' }
+        { cache: 'no-store', credentials: 'same-origin' }
       );
       if (res.status === 401) {
         setAuthenticated(false);
@@ -107,20 +109,24 @@ export default function AdminAnalyticsPage() {
       try {
         const res = await fetch('/api/admin/analytics/auth', {
           cache: 'no-store',
+          credentials: 'same-origin',
         });
         const json = await res.json();
         setAuthenticated(Boolean(json.authenticated));
         setConfigured(json.configured !== false);
-        if (json.authenticated) {
-          loadAnalytics(range);
-        }
       } catch {
         setAuthError('Unable to check login status.');
       } finally {
         setAuthChecked(true);
       }
     })();
-  }, [loadAnalytics, range]);
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) {
+      loadAnalytics(range);
+    }
+  }, [authenticated, range, loadAnalytics]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -131,13 +137,13 @@ export default function AdminAnalyticsPage() {
       const res = await fetch('/api/admin/analytics/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ password }),
       });
       const json = await res.json();
       if (res.ok && json.authenticated) {
         setAuthenticated(true);
         setPassword('');
-        loadAnalytics(range);
       } else {
         setAuthError(json.error || 'Login failed.');
       }
@@ -149,7 +155,10 @@ export default function AdminAnalyticsPage() {
   };
 
   const handleLogout = async () => {
-    await fetch('/api/admin/analytics/auth', { method: 'DELETE' });
+    await fetch('/api/admin/analytics/auth', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
     setAuthenticated(false);
     setAnalytics(null);
     setSelectedVisitorId(null);
@@ -163,7 +172,7 @@ export default function AdminAnalyticsPage() {
     try {
       const res = await fetch(
         `/api/admin/analytics?visitorId=${encodeURIComponent(visitorId)}`,
-        { cache: 'no-store' }
+        { cache: 'no-store', credentials: 'same-origin' }
       );
       const json = await res.json();
       if (res.ok && json.ok) {
@@ -214,15 +223,38 @@ export default function AdminAnalyticsPage() {
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#f5d77f', marginBottom: '0.4rem' }}>
               Admin Password
             </label>
-            <input
-              type="password"
-              required
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="form-input"
-              style={{ marginBottom: '1rem' }}
-            />
+            <div style={{ position: 'relative', marginBottom: '1rem' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="off"
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="form-input"
+                style={{ paddingRight: '2.75rem' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '0.7rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: '#a1a1aa',
+                  cursor: 'pointer',
+                  padding: '0.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
             <button type="submit" disabled={loggingIn} className="btn-primary" style={{ width: '100%' }}>
               <Lock size={16} />
               {loggingIn ? 'Verifying...' : 'Open Dashboard'}

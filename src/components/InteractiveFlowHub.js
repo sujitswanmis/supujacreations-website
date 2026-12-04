@@ -82,7 +82,7 @@ export default function InteractiveFlowHub() {
     <div style={{
       position: 'relative',
       width: '100%',
-      maxWidth: '1100px',
+      maxWidth: '100%',
       margin: '0 auto',
       perspective: '1200px'
     }}>

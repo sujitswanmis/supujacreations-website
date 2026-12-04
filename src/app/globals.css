@@ -18,6 +18,9 @@
   --text-body: #e4e4e7;
   --text-muted: #a1a1aa;
   --text-dim: #71717a;
+
+  --site-max-width: 1720px;
+  --site-gutter: clamp(1rem, 2.8vw, 2.75rem);
 }
 
 .inquiry-consent {
@@ -757,7 +760,7 @@ body {
 
 .spc-industry-card {
   flex: 1 1 320px;
-  max-width: 395px;
+  max-width: 480px;
 }
 
 @media (max-width: 1120px) {

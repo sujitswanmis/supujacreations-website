@@ -49,10 +49,10 @@ export default function Navbar() {
       backdropFilter: 'blur(20px)',
       borderBottom: '1px solid rgba(212, 175, 55, 0.18)',
       transition: 'all 0.3s ease',
-      padding: '0.65rem 1rem',
+      padding: '0.65rem var(--site-gutter)',
       boxShadow: scrolled ? '0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(212, 175, 55, 0.08)' : 'none'
     }}>
-      <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'nowrap', width: '100%' }}>
+      <div style={{ maxWidth: 'var(--site-max-width)', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'nowrap', width: '100%' }}>
         
         {/* Brand Logo */}
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem', whiteSpace: 'nowrap', flexShrink: 0 }}>

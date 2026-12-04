@@ -192,8 +192,8 @@ export default function Home() {
       />
 
       {/* HERO SECTION */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5rem 1.5rem 3.5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', maxWidth: '960px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5rem var(--site-gutter) 3.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', maxWidth: '1160px', margin: '0 auto' }}>
           {/* Status Badge */}
           <div className="page-badge">
             <Sparkles size={14} color="#f5d77f" />
@@ -251,7 +251,7 @@ export default function Home() {
               color: '#e4e4e7',
               lineHeight: 1.65,
               margin: '0 0 0.9rem 0',
-              maxWidth: '860px',
+              maxWidth: '1040px',
               fontWeight: 400,
             }}
           >
@@ -263,7 +263,7 @@ export default function Home() {
               fontSize: '0.96rem',
               color: '#a1a1aa',
               margin: '0 0 2.25rem 0',
-              maxWidth: '780px',
+              maxWidth: '920px',
             }}
           >
             Plus custom-engineered automation with <strong style={{ color: '#e4e4e7' }}>Google Workspace</strong>, <strong style={{ color: '#e4e4e7' }}>Apps Script</strong>, <strong style={{ color: '#e4e4e7' }}>REST APIs</strong>, multi-stage <strong style={{ color: '#e4e4e7' }}>Factory FMS</strong> & executive <strong style={{ color: '#e4e4e7' }}>Looker Dashboards</strong>.
@@ -307,7 +307,7 @@ export default function Home() {
           </div>
 
           {/* Quick Stats Grid (Balanced 4 Columns) */}
-          <div className="home-four-col-grid" style={{ width: '100%', maxWidth: '1100px' }}>
+          <div className="home-four-col-grid" style={{ width: '100%' }}>
             <div className="glass-card" style={{ padding: '1.65rem 1.15rem', textAlign: 'center' }}>
               <div style={{ fontSize: '2.45rem', fontWeight: 800, color: '#f5d77f', lineHeight: 1 }}>30+</div>
               <div style={{ fontSize: '0.84rem', color: '#a1a1aa', marginTop: '0.5rem', fontWeight: 500 }}>
@@ -347,7 +347,7 @@ export default function Home() {
       </section>
 
       {/* FLAGSHIP PRODUCT SHOWCASE: SPC WORKSPACE */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '1.5rem 1.5rem 5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '1.5rem var(--site-gutter) 5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div
           className="glass-card"
           style={{
@@ -605,13 +605,13 @@ export default function Home() {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '3.8rem 1.5rem',
+          padding: '3.8rem var(--site-gutter)',
           background: 'linear-gradient(90deg, rgba(212, 175, 55, 0.08) 0%, rgba(14, 17, 24, 0.95) 50%, rgba(184, 134, 11, 0.08) 100%)',
           borderTop: '1px solid rgba(212, 175, 55, 0.2)',
           borderBottom: '1px solid rgba(212, 175, 55, 0.2)',
         }}
       >
-        <div style={{ maxWidth: '1100px', margin: '0 auto', textAlign: 'center' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto', textAlign: 'center' }}>
           <div style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#f5d77f', fontWeight: 700, marginBottom: '0.75rem' }}>
             Core Philosophy & Differentiator
           </div>
@@ -650,7 +650,7 @@ export default function Home() {
       </section>
 
       {/* ABOUT SNAPSHOT SECTION */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '3rem', alignItems: 'center' }}>
           <div>
             <div className="page-badge">About SuPuja Creations</div>
@@ -725,8 +725,8 @@ export default function Home() {
       </section>
 
       {/* SERVICES PREVIEW (Balanced 4x2 Grid) */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', background: 'rgba(10, 12, 18, 0.6)', borderTop: '1px solid rgba(212, 175, 55, 0.15)' }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', background: 'rgba(10, 12, 18, 0.6)', borderTop: '1px solid rgba(212, 175, 55, 0.15)' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.5rem', marginBottom: '3.5rem' }}>
             <div>
               <div className="page-badge">What We Deliver</div>
@@ -840,7 +840,7 @@ export default function Home() {
       </section>
 
       {/* FMS WORKFLOW SPOTLIGHT (Balanced 4 Columns) */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto 3.5rem auto' }}>
           <div className="page-badge">Engineering Flow Control</div>
           <h2 style={{ fontSize: '2.4rem', fontWeight: 700, color: '#ffffff', margin: '0 0 1rem 0' }}>
@@ -906,12 +906,12 @@ export default function Home() {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '5.5rem 1.5rem',
+          padding: '5.5rem var(--site-gutter)',
           background: 'linear-gradient(180deg, rgba(8, 10, 15, 0.9) 0%, rgba(14, 17, 24, 0.98) 100%)',
           borderTop: '1px solid rgba(212, 175, 55, 0.18)',
         }}
       >
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 3.5rem auto' }}>
             <div className="page-badge">
               <Sparkles size={14} color="#f5d77f" />
@@ -1087,15 +1087,15 @@ export default function Home() {
       </section>
 
       {/* INTERACTIVE ROI & TIME-SAVINGS CALCULATOR */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '2rem 1.5rem 5.5rem 1.5rem', background: 'rgba(8, 10, 15, 0.98)' }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '2rem var(--site-gutter) 5.5rem var(--site-gutter)', background: 'rgba(8, 10, 15, 0.98)' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <RoiCalculator />
         </div>
       </section>
 
       {/* FEATURED PROJECTS PREVIEW (Balanced 3 Columns) */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', background: 'rgba(10, 12, 18, 0.6)', borderTop: '1px solid rgba(212, 175, 55, 0.15)' }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', background: 'rgba(10, 12, 18, 0.6)', borderTop: '1px solid rgba(212, 175, 55, 0.15)' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1.5rem', marginBottom: '3.5rem' }}>
             <div>
               <div className="page-badge">Case Studies</div>
@@ -1132,7 +1132,7 @@ export default function Home() {
       </section>
 
       {/* QUICK INQUIRY & CONTACT SECTION */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', maxWidth: '1100px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', maxWidth: '700px', margin: '0 auto 3.5rem auto' }}>
           <div className="page-badge">Direct Collaboration</div>
           <h2 style={{ fontSize: '2.4rem', fontWeight: 700, color: '#ffffff', margin: '0 0 1rem 0' }}>

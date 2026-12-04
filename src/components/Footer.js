@@ -14,7 +14,7 @@ export default function Footer() {
     <footer style={{
       background: '#040508',
       borderTop: '1px solid rgba(212, 175, 55, 0.25)',
-      padding: '4.5rem 1.5rem 2.5rem 1.5rem',
+      padding: '4.5rem var(--site-gutter) 2.5rem var(--site-gutter)',
       color: '#a1a1aa',
       fontSize: '0.88rem',
       position: 'relative',
@@ -34,7 +34,7 @@ export default function Footer() {
         zIndex: 0
       }} />
 
-      <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '3rem', position: 'relative', zIndex: 1 }}>
+      <div style={{ maxWidth: 'var(--site-max-width)', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '3rem', position: 'relative', zIndex: 1 }}>
         
         {/* Top Grid */}
         <div style={{

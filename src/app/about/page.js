@@ -121,7 +121,7 @@ export default function AboutPage() {
   ];
 
   return (
-    <div style={{ position: 'relative', padding: '4.5rem 1.5rem 6.5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
+    <div style={{ position: 'relative', padding: '4.5rem var(--site-gutter) 6.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
       
       {/* AMBIENT GLOWS */}
       <div className="ambient-glow" style={{ top: '6%', left: '8%', width: '450px', height: '450px', background: 'rgba(212, 175, 55, 0.12)' }} />

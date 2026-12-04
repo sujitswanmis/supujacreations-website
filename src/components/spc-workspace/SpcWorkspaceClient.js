@@ -316,13 +316,14 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '5rem 1.5rem 3.5rem 1.5rem',
-          maxWidth: '1240px',
+          padding: '5rem var(--site-gutter) 3.5rem var(--site-gutter)',
+          maxWidth: 'var(--site-max-width)',
+          width: '100%',
           margin: '0 auto',
           textAlign: 'center',
         }}
       >
-        <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '1140px', margin: '0 auto' }}>
           <div className="page-badge">
             <span>{HERO_DATA.badge}</span>
           </div>
@@ -435,8 +436,9 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '1rem 1.5rem 4.5rem 1.5rem',
-          maxWidth: '1240px',
+          padding: '1rem var(--site-gutter) 4.5rem var(--site-gutter)',
+          maxWidth: 'var(--site-max-width)',
+          width: '100%',
           margin: '0 auto',
         }}
       >
@@ -468,13 +470,13 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '5rem 1.5rem',
+          padding: '5rem var(--site-gutter)',
           background: 'rgba(10, 12, 18, 0.65)',
           borderTop: '1px solid rgba(212, 175, 55, 0.16)',
           borderBottom: '1px solid rgba(212, 175, 55, 0.16)',
         }}
       >
-        <div style={{ maxWidth: '1160px', margin: '0 auto' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', maxWidth: '840px', margin: '0 auto 3rem auto' }}>
             <div className="page-badge">
               <Sparkles size={14} color="#f5d77f" />
@@ -577,7 +579,7 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
       {/* 4. COMPLETE PRODUCT SUITE (CORE FEATURE SHOWCASE 01-08) */}
       <section
         id="features"
-        style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}
+        style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}
       >
         <div
           style={{
@@ -914,12 +916,12 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '5rem 1.5rem',
+          padding: '5rem var(--site-gutter)',
           background: 'rgba(10, 12, 18, 0.6)',
           borderTop: '1px solid rgba(212, 175, 55, 0.16)',
         }}
       >
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto 3rem auto' }}>
             <div className="page-badge">
               <Globe size={14} color="#f5d77f" />
@@ -999,7 +1001,7 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
       </section>
 
       {/* 6. ENTERPRISE SECURITY, GOVERNANCE & SAAS READINESS */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5rem 1.5rem', maxWidth: '1240px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto 3rem auto' }}>
           <div className="page-badge">
             <ShieldCheck size={14} color="#f5d77f" />
@@ -1048,12 +1050,12 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '5rem 1.5rem',
+          padding: '5rem var(--site-gutter)',
           background: 'rgba(10, 12, 18, 0.6)',
           borderTop: '1px solid rgba(212, 175, 55, 0.16)',
         }}
       >
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', maxWidth: '760px', margin: '0 auto 3rem auto' }}>
             <div className="page-badge">
               <Factory size={14} color="#f5d77f" />
@@ -1095,7 +1097,7 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
       {/* 8. PRICING & PLANS — TRANSPARENT MODULAR RATE CARD */}
       <section
         id="pricing"
-        style={{ position: 'relative', zIndex: 1, padding: '5.5rem 1.5rem', maxWidth: '1260px', margin: '0 auto' }}
+        style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}
       >
         <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 2.5rem auto' }}>
           <div className="page-badge">
@@ -1922,12 +1924,12 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '4.5rem 1.5rem',
+          padding: '4.5rem var(--site-gutter)',
           background: 'rgba(10, 12, 18, 0.6)',
           borderTop: '1px solid rgba(212, 175, 55, 0.16)',
         }}
       >
-        <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <div className="page-badge">
               <Sparkles size={14} color="#f5d77f" />
@@ -1994,7 +1996,7 @@ export default function SpcWorkspaceClient({ initialPricing = null }) {
       </section>
 
       {/* 10. FINAL CALL-TO-ACTION BANNER */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5rem 1.5rem 6rem 1.5rem', maxWidth: '1120px', margin: '0 auto' }}>
+      <section style={{ position: 'relative', zIndex: 1, padding: '5rem var(--site-gutter) 6rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
         <div
           className="glass-card"
           style={{

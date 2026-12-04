@@ -240,7 +240,7 @@ export default function AdminAnalyticsPage() {
   );
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '3rem 1.25rem 5rem 1.25rem' }}>
+    <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto', padding: '3rem var(--site-gutter) 5rem var(--site-gutter)' }}>
       {/* Header Bar */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '2rem' }}>
         <div>

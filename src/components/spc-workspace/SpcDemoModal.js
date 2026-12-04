@@ -11,6 +11,10 @@ import {
   Users,
 } from 'lucide-react';
 import { SPC_META } from '../../data/spcWorkspaceData';
+import { policyAcceptanceField } from '../../data/policies';
+import { promotionalConsentField } from '../../data/promotionalConsent';
+import InquiryConsent from '../InquiryConsent';
+import { identifyLeadVisitor, trackEvent } from '../../lib/analytics';
 
 export default function SpcDemoModal({
   isOpen,
@@ -75,6 +79,7 @@ export default function SpcDemoModal({
       .filter(Boolean)
       .join('\n');
 
+    const submission = new FormData(e.currentTarget);
     const payload = {
       name: formData.name.trim(),
       phone: formData.phone.trim(),
@@ -88,6 +93,8 @@ export default function SpcDemoModal({
           : []),
       ],
       message: composedMessage,
+      [policyAcceptanceField]: submission.get(policyAcceptanceField),
+      [promotionalConsentField]: submission.has(promotionalConsentField),
     };
 
     try {
@@ -99,6 +106,20 @@ export default function SpcDemoModal({
       const data = await res.json();
 
       if (res.ok && data.success) {
+        try {
+          localStorage.setItem('supuja_lead_submitted_at', String(Date.now()));
+        } catch {}
+        trackEvent('generate_lead', {
+          form_type: 'spc_demo_modal',
+          lead_id: data.leadId,
+          plan_summary: formData.planSummary,
+          seats: formData.seats,
+        });
+        identifyLeadVisitor({
+          leadId: data.leadId,
+          name: formData.name.trim(),
+          phone: formData.phone.trim(),
+        });
         setSuccessData({
           leadId: data.leadId,
           name: formData.name.trim(),
@@ -405,6 +426,8 @@ export default function SpcDemoModal({
                   style={{ resize: 'vertical' }}
                 />
               </div>
+
+              <InquiryConsent />
 
               <button
                 type="submit"

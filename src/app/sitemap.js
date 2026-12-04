@@ -1,3 +1,5 @@
+import { policies } from '../data/policies';
+
 export default function sitemap() {
   const baseUrl = 'https://supujacreations.com';
   const lastModified = new Date();
@@ -51,5 +53,6 @@ export default function sitemap() {
       changeFrequency: 'monthly',
       priority: 0.85,
     },
+    ...Object.values(policies).map(({ href }) => ({ url: `${baseUrl}${href}` })),
   ];
 }

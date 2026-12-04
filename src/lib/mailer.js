@@ -78,6 +78,14 @@ export async function sendLeadEmailNotification(lead) {
             <td style="padding: 10px 0; color: #f5d77f; font-weight: bold; border-bottom: 1px solid #1e2230;">Requested Service:</td>
             <td style="padding: 10px 0; color: #fde68a; font-weight: bold; border-bottom: 1px solid #1e2230;">${lead.service}</td>
           </tr>
+          <tr>
+            <td style="padding: 10px 0; color: #f5d77f; font-weight: bold; border-bottom: 1px solid #1e2230;">Policy Acceptance:</td>
+            <td style="padding: 10px 0; color: #cbd5e1; border-bottom: 1px solid #1e2230;">${lead.policyAcceptanceRecord}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; color: #f5d77f; font-weight: bold; border-bottom: 1px solid #1e2230;">Marketing Permission:</td>
+            <td style="padding: 10px 0; color: #cbd5e1; white-space: pre-wrap; border-bottom: 1px solid #1e2230;">${lead.promotionalConsentRecord}</td>
+          </tr>
         </table>
 
         <!-- Message Box -->

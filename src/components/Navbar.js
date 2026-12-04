@@ -60,7 +60,7 @@ export default function Navbar() {
             src="/supuja-logo.png" 
             alt="SuPuja Creations Logo" 
             style={{
-              height: '44px',
+              height: 'clamp(2rem, 11vw, 2.75rem)',
               width: 'auto',
               maxHeight: '44px',
               objectFit: 'contain',
@@ -72,11 +72,11 @@ export default function Navbar() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}>
               <span style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>SuPuja</span>
               <span style={{ fontSize: '1.22rem', fontWeight: 800, color: '#f5d77f', letterSpacing: '-0.02em' }}>Creations</span>
-              <span style={{ fontSize: '0.65rem', background: 'rgba(212, 175, 55, 0.18)', color: '#fde68a', border: '1px solid rgba(212, 175, 55, 0.4)', padding: '0.12rem 0.45rem', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 700, marginLeft: '0.2rem' }}>
+              <span className="navbar-brand-badge" style={{ fontSize: '0.65rem', background: 'rgba(212, 175, 55, 0.18)', color: '#fde68a', border: '1px solid rgba(212, 175, 55, 0.4)', padding: '0.12rem 0.45rem', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 700, marginLeft: '0.2rem' }}>
                 Automation
               </span>
             </div>
-            <div style={{ fontSize: '0.74rem', color: '#a1a1aa', whiteSpace: 'nowrap' }}>
+            <div className="navbar-brand-tagline" style={{ fontSize: '0.74rem', color: '#a1a1aa', whiteSpace: 'nowrap' }}>
               Business Automation & MIS Solutions
             </div>
           </div>

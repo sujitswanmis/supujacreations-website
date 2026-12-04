@@ -20,6 +20,61 @@
   --text-dim: #71717a;
 }
 
+.inquiry-consent {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0 0 1.25rem;
+  color: var(--text-body);
+  font-size: 0.9rem;
+}
+
+.inquiry-consent-row {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--gold-border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.inquiry-consent-row:focus-within {
+  border-color: var(--gold-primary);
+}
+
+.inquiry-consent-row p {
+  margin: 0;
+}
+
+.inquiry-consent-row a {
+  color: var(--gold-light);
+  font-weight: 700;
+  text-underline-offset: 0.15em;
+}
+
+.inquiry-consent label,
+.inquiry-consent input {
+  cursor: pointer;
+}
+
+.inquiry-consent input {
+  margin: 0.2rem 0 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--gold-light);
+}
+
+.inquiry-consent-required {
+  color: #f87171;
+}
+
+.inquiry-consent-optional {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-muted);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   max-width: 100%;
@@ -565,6 +620,11 @@ p, span, a, li, label, div {
   /* Small Mobile Viewport Protection */
   body {
     font-size: 0.92rem;
+    margin: 0;
+  }
+
+  .navbar-brand-badge {
+    display: none;
   }
 
   .glass-card {
@@ -585,6 +645,12 @@ p, span, a, li, label, div {
   .page-badge {
     font-size: 0.74rem !important;
     padding: 0.3rem 0.8rem !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar-brand-tagline {
+    display: none;
   }
 }
 

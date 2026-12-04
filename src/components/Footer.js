@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from './SocialIcons';
 import LanguageSelector from './LanguageSelector';
+import { policies } from '../data/policies';
 
 export default function Footer() {
   return (
@@ -309,6 +310,25 @@ export default function Footer() {
           <div style={{ fontSize: '0.78rem' }}>
             Practical Business Automation • Google Workspace • REST APIs • FMS Architecture
           </div>
+
+          <nav aria-label="Footer policies" style={{ width: '100%' }}>
+            <ul style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.65rem 1.25rem',
+              listStyle: 'none',
+              padding: 0,
+              margin: 0
+            }}>
+              {Object.values(policies).map(({ href, title }) => (
+                <li key={href}>
+                  <Link href={href} className="footer-link" style={{ color: '#a1a1aa', fontSize: '0.875rem' }}>
+                    {title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
       </div>

@@ -1,0 +1,117 @@
+.page {
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: clamp(2.75rem, 6vw, 5rem) clamp(1rem, 4vw, 2rem) 5rem;
+}
+
+.header {
+  max-width: 46rem;
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.header h1 {
+  margin: 0 0 0.65rem;
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  line-height: 1.12;
+}
+
+.header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+
+.navigation,
+.article {
+  border: 1px solid var(--gold-border);
+  border-radius: 16px;
+  background: var(--bg-card);
+}
+
+.navigation {
+  padding: 0.5rem;
+}
+
+.navigation ul {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.navigation a {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  color: var(--text-body);
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.navigation a:hover,
+.navigation a[aria-current='page'] {
+  background: var(--gold-glow);
+  color: var(--gold-light);
+}
+
+.navigation a[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px var(--gold-border);
+}
+
+.navigation a:focus-visible,
+.contact a:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.article {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.article > div + div {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gold-border);
+}
+
+.article h2 {
+  margin: 0 0 0.5rem;
+  color: var(--text-main);
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  line-height: 1.3;
+}
+
+.article p {
+  margin: 0;
+  color: var(--text-body);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.contact a {
+  display: inline-block;
+  margin-top: 0.65rem;
+  color: var(--gold-light);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .navigation ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -2,6 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, CheckCircle2, AlertCircle, X, ChevronDown, Check, Plus, MessageCircle, Sparkles } from 'lucide-react';
+import { policyAcceptanceField } from '../data/policies';
+import { promotionalConsentField } from '../data/promotionalConsent';
+import InquiryConsent from './InquiryConsent';
+import { identifyLeadVisitor, trackEvent } from '../lib/analytics';
 
 const AVAILABLE_SERVICES = [
   'SPC Workspace — All-in-One Business OS',
@@ -90,10 +94,13 @@ export default function ContactForm({ defaultService = 'Google Sheets & MIS Auto
     setFormError('');
 
     const now = new Date();
+    const submission = new FormData(e.currentTarget);
     const payload = {
       ...formData,
       service: selectedServices.join(', '),
-      services: selectedServices
+      services: selectedServices,
+      [policyAcceptanceField]: submission.get(policyAcceptanceField),
+      [promotionalConsentField]: submission.has(promotionalConsentField),
     };
 
     try {
@@ -106,6 +113,19 @@ export default function ContactForm({ defaultService = 'Google Sheets & MIS Auto
       const data = await res.json();
 
       if (res.ok && data.success) {
+        try {
+          localStorage.setItem('supuja_lead_submitted_at', String(Date.now()));
+        } catch {}
+        trackEvent('generate_lead', {
+          form_type: 'contact_form',
+          lead_id: data.leadId,
+          services: selectedServices.join(', '),
+        });
+        identifyLeadVisitor({
+          leadId: data.leadId,
+          name: formData.name,
+          phone: formData.phone,
+        });
         setSubmittedData({
           leadId: data.leadId,
           name: formData.name,
@@ -614,6 +634,8 @@ export default function ContactForm({ defaultService = 'Google Sheets & MIS Auto
             style={{ resize: 'vertical' }}
           />
         </div>
+
+        <InquiryConsent />
 
         <button 
           type="submit" 

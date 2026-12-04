@@ -1,6 +1,8 @@
 import './globals.css';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import AnalyticsScripts from '../components/AnalyticsScripts';
+import DwellLeadPopup from '../components/DwellLeadPopup';
 
 export const metadata = {
   title: 'SuPuja Creations | SPC Workspace (All-in-One Business OS) & Enterprise Automation',
@@ -23,6 +25,14 @@ export const metadata = {
   ],
   authors: [{ name: 'SuPuja Creations', url: 'https://supujacreations.com' }],
   metadataBase: new URL('https://supujacreations.com'),
+  alternates: {
+    canonical: '/',
+  },
+  verification: {
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      '7qdxNmJLt4xf-smgxvFEm8DKR1tv9kUfY1h_LVPu6pk',
+  },
   icons: {
     icon: '/supuja-logo.png',
     shortcut: '/supuja-logo.png',
@@ -77,6 +87,13 @@ export default function RootLayout({ children }) {
     }
   };
 
+  const websiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'SuPuja Creations',
+    url: 'https://supujacreations.com',
+  };
+
   return (
     <html lang="en">
       <head>
@@ -84,13 +101,19 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
       </head>
       <body>
+        <AnalyticsScripts />
         <Navbar />
         <main style={{ minHeight: '80vh', position: 'relative' }}>
           {children}
         </main>
         <Footer />
+        <DwellLeadPopup />
       </body>
     </html>
   );

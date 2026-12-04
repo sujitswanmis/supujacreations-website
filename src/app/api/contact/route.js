@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase';
 import { sendLeadEmailNotification } from '../../../lib/mailer';
+import { inquiryPolicies, policyAcceptanceField, policyAcceptanceVersion } from '../../../data/policies';
+import {
+  promotionalConsentField,
+  promotionalConsentNotice,
+} from '../../../data/promotionalConsent';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +17,13 @@ export async function POST(req) {
     if (!name || !phone) {
       return NextResponse.json(
         { error: 'Name and Phone / WhatsApp number are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (body[policyAcceptanceField] !== policyAcceptanceVersion) {
+      return NextResponse.json(
+        { error: 'Please review and accept the Terms & Conditions and Privacy Policy before submitting.' },
         { status: 400 }
       );
     }
@@ -49,19 +61,28 @@ export async function POST(req) {
 
     const leadId = `${datePrefix}-${String(sequenceNum).padStart(6, '0')}`;
 
-    const formattedMessage =
-      message && message.trim()
-        ? `[Lead Ref: ${leadId}]\n\n${message.trim()}`
-        : `[Lead Ref: ${leadId}]`;
+    const contactEmail = (email || '').trim();
+    const hasEmail = /^[^\s@]+@[^\s@]+$/.test(contactEmail);
+    const createdAt = now.toISOString();
+    const policyTitles = inquiryPolicies.map(({ title }) => title).join(' and ');
+    const policyAcceptanceRecord = `Accepted ${policyTitles} (version ${policyAcceptanceVersion}) at ${createdAt}`;
+    const promotionalChannels = hasEmail ? 'WhatsApp, SMS, Email, RCS, Voice Call' : 'WhatsApp, SMS, RCS, Voice Call';
+    const promotionalConsentRecord = body[promotionalConsentField] === true
+      ? `Promotional opt-in: ${promotionalChannels} at ${createdAt}\nConsent shown: ${promotionalConsentNotice}`
+      : 'Promotional opt-in: none';
+    const leadReference = `[Lead Ref: ${leadId}]`;
+    const inquiryMessage = message?.trim();
 
     const inquiryRecord = {
       name: name.trim(),
       phone: phone.trim(),
-      email: (email || '').trim(),
+      email: contactEmail,
       company: (company || '').trim(),
       service: serviceDisplay,
-      message: formattedMessage,
-      created_at: now.toISOString(),
+      message: [leadReference, `[${policyAcceptanceRecord}]`, `[${promotionalConsentRecord}]`, inquiryMessage]
+        .filter(Boolean)
+        .join('\n\n'),
+      created_at: createdAt,
       status: 'new',
       lead_id: leadId,
     };
@@ -102,7 +123,13 @@ export async function POST(req) {
 
     const dispatchEmail = async () => {
       try {
-        const mailRes = await sendLeadEmailNotification({ ...inquiryRecord, leadId });
+        const mailRes = await sendLeadEmailNotification({
+          ...inquiryRecord,
+          message: [leadReference, inquiryMessage].filter(Boolean).join('\n\n'),
+          policyAcceptanceRecord,
+          promotionalConsentRecord,
+          leadId,
+        });
         if (!mailRes?.success) {
           const errMsg = mailRes?.error || mailRes?.reason || 'Unknown email error';
           console.error('❌ Email Dispatch Failed:', errMsg);

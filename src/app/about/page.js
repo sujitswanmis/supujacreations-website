@@ -8,6 +8,31 @@ import {
 export const metadata = {
   title: 'About SuPuja Creations | Senior MIS & Business Automation Specialists',
   description: 'Learn about SuPuja Creations, specialized business automation and MIS solutions agency with 10+ years of experience transforming manual business operations into automated flow.',
+  alternates: {
+    canonical: '/about',
+  },
+  openGraph: {
+    title: 'About SuPuja Creations | Senior MIS & Business Automation Specialists',
+    description: 'Learn about SuPuja Creations, specialized business automation and MIS solutions agency with 10+ years of experience transforming manual business operations into automated flow.',
+    url: '/about',
+    siteName: 'SuPuja Creations',
+    images: [
+      {
+        url: '/supuja-logo.png',
+        width: 800,
+        height: 600,
+        alt: 'SuPuja Creations Logo',
+      },
+    ],
+    locale: 'en_IN',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About SuPuja Creations | Senior MIS & Business Automation Specialists',
+    description: 'Learn about SuPuja Creations, specialized business automation and MIS solutions agency with 10+ years of experience transforming manual business operations into automated flow.',
+    images: ['/supuja-logo.png'],
+  },
 };
 
 export default function AboutPage() {

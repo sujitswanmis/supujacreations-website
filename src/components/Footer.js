@@ -299,7 +299,7 @@ export default function Footer() {
               letterSpacing: '0.03em',
               fontFamily: 'JetBrains Mono, monospace'
             }}>
-              v2.9.1 • Live
+              v2.10.0 • Live
             </span>
           </div>
 

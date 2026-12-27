@@ -1,2054 +1,770 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Sparkles,
-  CheckCircle2,
-  XCircle,
-  TrendingUp,
-  Handshake,
-  Truck,
-  PhoneCall,
-  Bot,
-  MapPin,
-  Users,
-  MessageSquare,
-  MessageCircle,
-  Globe,
-  Smartphone,
-  Monitor,
-  WifiOff,
-  ShieldCheck,
-  Building2,
-  FileText,
-  BarChart3,
-  Factory,
-  Package,
-  Headphones,
-  Wrench,
-  Layers,
-  Calculator,
   Check,
-  ChevronDown,
-  ArrowRight,
-  Gift,
-  Info,
-  Zap,
-  Plus,
+  Building2,
+  ShieldCheck,
+  Receipt,
+  Laptop,
   Minus,
-  ExternalLink,
+  Plus,
+  ChevronDown,
+  ArrowUpRight,
+  ArrowRightLeft,
+  CalendarClock,
+  Activity,
   LayoutGrid,
+  SlidersHorizontal,
+  Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 import {
-  SPC_META,
-  HERO_DATA,
-  IMPACT_METRICS,
-  COMPARISON_SECTION,
-  PRODUCT_SUITE,
-  PLATFORMS_SECTION,
-  SECURITY_FEATURES,
-  TARGET_INDUSTRIES,
-  BILLING_CYCLES,
-  READY_BUNDLES,
-  BUNDLE_FOOTNOTE,
-  MODULAR_CATEGORIES,
-  FREE_INCLUDED,
-  BILLING_NOTES,
-  SPC_FAQS,
-  FINAL_CTA_DATA,
-  getDiscountedPrice,
-} from '../../data/spcWorkspaceData';
-import SpcDemoModal from './SpcDemoModal';
+  SPC_WORKSPACE_FAQS,
+  computeCycleAmountsPaise,
+  formatInrFromPaise,
+  formatBranchLimit,
+  getLowestCostBranchPackMix,
+  computePlanStandaloneMonthlyPaise,
+  getNewlyIncludedFeatureKeys,
+  buildCrmLinks,
+} from '../../lib/spcCatalog';
+import SpcComparisonMatrix from './SpcComparisonMatrix';
+import SpcContactSalesForm from './SpcContactSalesForm';
+import styles from './SpcWorkspace.module.css';
 
-function renderIcon(name, size = 22, color = '#f5d77f') {
-  const props = { size, color };
-  switch (name) {
-    case 'TrendingUp':
-      return <TrendingUp {...props} />;
-    case 'Handshake':
-      return <Handshake {...props} />;
-    case 'Truck':
-      return <Truck {...props} />;
-    case 'PhoneCall':
-      return <PhoneCall {...props} />;
-    case 'Bot':
-      return <Bot {...props} />;
-    case 'MapPin':
-      return <MapPin {...props} />;
-    case 'Users':
-      return <Users {...props} />;
-    case 'MessageSquare':
-      return <MessageSquare {...props} />;
-    case 'Globe':
-      return <Globe {...props} />;
-    case 'Smartphone':
-      return <Smartphone {...props} />;
-    case 'Monitor':
-      return <Monitor {...props} />;
-    case 'ShieldCheck':
-      return <ShieldCheck {...props} />;
-    case 'Building2':
-      return <Building2 {...props} />;
-    case 'FileText':
-      return <FileText {...props} />;
-    case 'BarChart3':
-      return <BarChart3 {...props} />;
-    case 'Factory':
-      return <Factory {...props} />;
-    case 'Package':
-      return <Package {...props} />;
-    case 'Headphones':
-      return <Headphones {...props} />;
-    case 'Wrench':
-      return <Wrench {...props} />;
-    case 'Layers':
-      return <Layers {...props} />;
-    default:
-      return <Zap {...props} />;
-  }
+function getModeBadgeClass(mode) {
+  if (mode === 'Live') return `${styles.modePill} ${styles.modeLive}`;
+  if (mode === 'Geo') return `${styles.modePill} ${styles.modeGeo}`;
+  return `${styles.modePill} ${styles.modeNormal}`;
 }
 
-export default function SpcWorkspaceClient({ initialPricing = null }) {
-  const billingCycles = initialPricing?.billingCycles || BILLING_CYCLES;
-  const readyBundles = initialPricing?.readyBundles || READY_BUNDLES;
-  const modularCategories = initialPricing?.modularCategories || MODULAR_CATEGORIES;
-  const lowestMonthlyRate = initialPricing?.lowestMonthlyRate ?? 79;
-  const comboSavings = initialPricing?.comboSavings ?? 49;
-  const isLiveSynced = Boolean(initialPricing?.isLiveSynced);
-  const totalModuleCount = initialPricing?.totalModuleCount ?? 16;
+export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
+  const {
+    source,
+    cycles,
+    plans,
+    featuredPlans,
+    features,
+    branchPacks,
+    whatsappSetupFeePaise,
+    lowestPlanMonthlyPaise,
+    highestPlanMonthlyPaise,
+  } = catalog;
 
-  // Product Suite interactive state
-  const [activePillarIndex, setActivePillarIndex] = useState(0);
-  const [showAllPillars, setShowAllPillars] = useState(false);
-
-  // Pricing interactive state
   const [billingCycleId, setBillingCycleId] = useState('yearly');
-  const [pricingTab, setPricingTab] = useState('bundles'); // 'bundles' | 'calculator'
-  const [seats, setSeats] = useState(10);
-  const [selectedModuleIds, setSelectedModuleIds] = useState(['lead-mgmt']);
-
-  // FAQ accordion state
+  const [users, setUsers] = useState(1);
+  const [branches, setBranches] = useState(1);
+  const [viewMode, setViewMode] = useState('featured'); // 'featured' | 'matrix'
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
-  // Demo Modal state
-  const [demoModal, setDemoModal] = useState({
-    isOpen: false,
-    planSummary: 'SPC Workspace — Live Demo',
-    message: '',
-    seats: 10,
-  });
+  const safeUsers = Math.max(1, Math.min(100000, Math.round(Number(users) || 1)));
+  const safeBranches = Math.max(1, Math.min(10000, Math.round(Number(branches) || 1)));
 
   const activeCycle = useMemo(
-    () => billingCycles.find((c) => c.id === billingCycleId) || billingCycles[3] || billingCycles[0],
-    [billingCycles, billingCycleId]
+    () => cycles.find((c) => c.id === billingCycleId) || cycles[cycles.length - 1] || cycles[0],
+    [cycles, billingCycleId]
   );
 
-  const allModulesFlat = useMemo(
-    () => modularCategories.flatMap((cat) => cat.modules),
-    [modularCategories]
+  const featureMap = useMemo(
+    () => Object.fromEntries(features.map((f) => [f.key, f])),
+    [features]
   );
 
-  const leadRate = allModulesFlat.find((m) => m.id === 'lead-mgmt')?.monthly ?? 199;
-  const callingRate = allModulesFlat.find((m) => m.id === 'cloud-calling')?.monthly ?? 249;
-  const comboRate = allModulesFlat.find((m) => m.id === 'lead-calling-combo')?.monthly ?? 399;
-
-  const selectedModules = useMemo(
-    () => allModulesFlat.filter((m) => selectedModuleIds.includes(m.id)),
-    [allModulesFlat, selectedModuleIds]
+  const globalLinks = useMemo(
+    () =>
+      buildCrmLinks(crmOrigin, {
+        users: safeUsers,
+        branches: safeBranches,
+        months: activeCycle.months,
+      }),
+    [crmOrigin, safeUsers, safeBranches, activeCycle.months]
   );
 
-  const hasBothLeadAndCallingStandalone =
-    selectedModuleIds.includes('lead-mgmt') && selectedModuleIds.includes('cloud-calling');
+  const lowPriceStr = formatInrFromPaise(lowestPlanMonthlyPaise);
+  const highPriceStr = formatInrFromPaise(highestPlanMonthlyPaise);
 
-  const calculatorSummary = useMemo(() => {
-    const safeSeats = Math.max(1, Number(seats) || 1);
-    const monthlyPerUser = selectedModules.reduce((acc, m) => acc + m.monthly, 0);
-    const cyclePerUser = selectedModules.reduce(
-      (acc, m) => acc + getDiscountedPrice(m.monthly, activeCycle.discountPct),
-      0
-    );
-    const totalPerMonth = cyclePerUser * safeSeats;
-    const totalForCycle = totalPerMonth * activeCycle.months;
-    const oneTimeSetupFee = selectedModules.reduce((acc, m) => acc + (m.oneTimeSetup || 0), 0);
-
-    return {
-      safeSeats,
-      monthlyPerUser,
-      cyclePerUser,
-      totalPerMonth,
-      totalForCycle,
-      oneTimeSetupFee,
-      monthlySavingsPerUser: monthlyPerUser - cyclePerUser,
-    };
-  }, [selectedModules, seats, activeCycle]);
-
-  const openDemo = (planSummary, message = '', customSeats = seats) => {
-    setDemoModal({
-      isOpen: true,
-      planSummary,
-      message,
-      seats: customSeats,
-    });
+  const handleOpenMatrix = () => {
+    setViewMode('matrix');
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const el = document.getElementById('pricing-plans');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   };
 
-  const toggleModule = (modId) => {
-    setSelectedModuleIds((prev) => {
-      const exists = prev.includes(modId);
-      if (exists) {
-        return prev.filter((id) => id !== modId);
-      }
-      if (modId === 'lead-calling-combo') {
-        return [...prev.filter((id) => id !== 'lead-mgmt' && id !== 'cloud-calling'), 'lead-calling-combo'];
-      }
-      if (modId === 'lead-mgmt' || modId === 'cloud-calling') {
-        return [...prev.filter((id) => id !== 'lead-calling-combo'), modId];
-      }
-      return [...prev, modId];
-    });
-  };
-
-  const switchToLeadCallingCombo = () => {
-    setSelectedModuleIds((prev) => [
-      ...prev.filter((id) => id !== 'lead-mgmt' && id !== 'cloud-calling' && id !== 'lead-calling-combo'),
-      'lead-calling-combo',
-    ]);
-  };
-
-  const selectFullEnterpriseModules = () => {
-    // Select all modules except standalone lead-mgmt & cloud-calling (prefer combo)
-    const ids = allModulesFlat
-      .filter((m) => m.id !== 'lead-mgmt' && m.id !== 'cloud-calling')
-      .map((m) => m.id);
-    setSelectedModuleIds(ids);
-  };
-
-  const buildCalculatorSummaryText = () => {
-    const names = selectedModules.map((m) => m.name).join(', ');
-    return (
-      `Billing Cycle: ${activeCycle.label} (${activeCycle.duration}${
-        activeCycle.discountPct > 0 ? ` — ${activeCycle.discountPct}% OFF` : ''
-      })\n` +
-      `Users / Seats: ${calculatorSummary.safeSeats}\n` +
-      `Selected Modules (${selectedModules.length}): ${names || 'None'}\n` +
-      `Estimated Per User: ₹${calculatorSummary.cyclePerUser}/user/mo\n` +
-      `Estimated Total: ₹${calculatorSummary.totalPerMonth.toLocaleString('en-IN')}/mo` +
-      (calculatorSummary.oneTimeSetupFee > 0
-        ? ` + ₹${calculatorSummary.oneTimeSetupFee.toLocaleString('en-IN')} one-time WhatsApp API setup`
-        : '') +
-      ` (+ 18% GST)`
-    );
-  };
-
-  const getWhatsAppQuoteHref = (customText) => {
-    const fallbackText =
-      'Hello SuPuja Creations, I want a custom quote and live demo for SPC Workspace.';
-    return `https://wa.me/${SPC_META.whatsappNumber}?text=${encodeURIComponent(
-      customText || fallbackText
-    )}`;
-  };
-
-  const activePillar = PRODUCT_SUITE[activePillarIndex] || PRODUCT_SUITE[0];
-
-  const pillarLiveModules = useMemo(() => {
-    const codes = activePillar.relatedProcessCodes || [];
-    return allModulesFlat.filter((m) => codes.includes(m.processCode));
-  }, [activePillar, allModulesFlat]);
-
-  const standardBundles = useMemo(
-    () => readyBundles.filter((b) => !b.isEnterpriseBanner),
-    [readyBundles]
-  );
-
-  const enterpriseBundle = useMemo(
-    () => readyBundles.find((b) => b.isEnterpriseBanner) || null,
-    [readyBundles]
-  );
-
-  const selectPillarInCalculator = (pillarModules) => {
-    const targetIds = pillarModules.map((m) => m.id);
-    // For Cloud Calling pillar, prefer the combo module if user wants CRM+Calling, otherwise keep all non-conflicting modules
-    const preferredIds =
-      targetIds.includes('lead-calling-combo') && targetIds.includes('cloud-calling')
-        ? targetIds.filter((id) => id !== 'lead-calling-combo')
-        : targetIds;
-
-    setSelectedModuleIds((prev) => {
-      const next = new Set(prev);
-      for (const id of preferredIds) {
-        if (id === 'lead-calling-combo') {
-          next.delete('lead-mgmt');
-          next.delete('cloud-calling');
-          next.add(id);
-        } else if (id === 'lead-mgmt' || id === 'cloud-calling') {
-          next.delete('lead-calling-combo');
-          next.add(id);
-        } else {
-          next.add(id);
-        }
-      }
-      return Array.from(next);
-    });
-    setPricingTab('calculator');
-    if (typeof document !== 'undefined') {
-      const el = document.getElementById('pricing');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const handleBackToFeatured = () => {
+    setViewMode('featured');
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const el = document.getElementById('pricing-plans');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     }
   };
 
   return (
-    <div style={{ position: 'relative' }}>
-      {/* AMBIENT GOLD GLOWS */}
-      <div
-        className="ambient-glow"
-        style={{ top: '3%', left: '6%', width: '460px', height: '460px', background: 'rgba(212, 175, 55, 0.12)' }}
-      />
-      <div
-        className="ambient-glow"
-        style={{ top: '28%', right: '4%', width: '480px', height: '480px', background: 'rgba(245, 215, 127, 0.08)' }}
-      />
-      <div
-        className="ambient-glow"
-        style={{ bottom: '18%', left: '12%', width: '480px', height: '480px', background: 'rgba(184, 134, 11, 0.09)' }}
-      />
+    <div className={styles.pageRoot}>
+      <div className={`${styles.ambientGlow} ${styles.glowOne}`} aria-hidden="true" />
+      <div className={`${styles.ambientGlow} ${styles.glowTwo}`} aria-hidden="true" />
+      <div className={`${styles.ambientGlow} ${styles.glowThree}`} aria-hidden="true" />
 
-      {/* 1. HERO SECTION */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '5rem var(--site-gutter) 3.5rem var(--site-gutter)',
-          maxWidth: 'var(--site-max-width)',
-          width: '100%',
-          margin: '0 auto',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ maxWidth: '1140px', margin: '0 auto' }}>
-          <div className="page-badge">
-            <span>{HERO_DATA.badge}</span>
-          </div>
-
-          <h1
-            style={{
-              fontSize: 'clamp(2.15rem, 4.8vw, 3.65rem)',
-              fontWeight: 800,
-              lineHeight: 1.14,
-              color: '#ffffff',
-              margin: '0 0 1.35rem 0',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {HERO_DATA.headline}
-          </h1>
-
-          <p
-            style={{
-              fontSize: 'clamp(1.02rem, 1.9vw, 1.2rem)',
-              color: '#e4e4e7',
-              lineHeight: 1.68,
-              maxWidth: '850px',
-              margin: '0 auto 2.25rem auto',
-            }}
-          >
-            {HERO_DATA.subHeadline}
-          </p>
-
-          {/* Hero CTAs */}
-          <div
-            className="hero-cta-group"
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '0.95rem',
-              justifyContent: 'center',
-              marginBottom: '2rem',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => openDemo('SPC Workspace — Live Demo')}
-              className="btn-primary"
-            >
-              <Zap size={18} />
-              {HERO_DATA.primaryCta}
-            </button>
-
-            <a href="#pricing" className="btn-secondary">
-              <Calculator size={18} color="#f5d77f" />
-              {HERO_DATA.secondaryCta}
-            </a>
-
-            <a
-              href={SPC_META.appUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-secondary"
-              style={{ borderColor: 'rgba(212, 175, 55, 0.45)', color: '#f5d77f' }}
-            >
-              <Building2 size={17} color="#f5d77f" />
-              SPC Workspace Login
-              <ExternalLink size={14} />
-            </a>
-          </div>
-
-          {/* Trust Strip */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              gap: '0.75rem 1.5rem',
-              padding: '0.9rem 1.25rem',
-              borderRadius: '14px',
-              background: 'rgba(14, 17, 24, 0.72)',
-              border: '1px solid rgba(212, 175, 55, 0.22)',
-              maxWidth: '920px',
-              margin: '0 auto',
-            }}
-          >
-            {HERO_DATA.trustStrip.map((item, idx) => {
-              const displayText = item.includes('Modular Pricing from')
-                ? `Modular Pricing from ₹${lowestMonthlyRate}/user`
-                : item;
-              return (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    fontSize: '0.88rem',
-                    color: '#fef3c7',
-                    fontWeight: 600,
-                  }}
-                >
-                  <CheckCircle2 size={16} color="#22c55e" />
-                  <span>{displayText}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. IMPACT METRICS BAR */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '1rem var(--site-gutter) 4.5rem var(--site-gutter)',
-          maxWidth: 'var(--site-max-width)',
-          width: '100%',
-          margin: '0 auto',
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-            gap: '1.25rem',
-          }}
-        >
-          {IMPACT_METRICS.map((metric, idx) => (
-            <div key={idx} className="stat-box">
-              <div
-                className="gold-gradient-text"
-                style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.5rem)', fontWeight: 900, lineHeight: 1.1 }}
-              >
-                {metric.value}
-              </div>
-              <div style={{ fontSize: '0.88rem', color: '#a1a1aa', marginTop: '0.5rem', fontWeight: 500 }}>
-                {metric.label}
-              </div>
+      {/* =================================================================
+          1. HERO SECTION
+          ================================================================= */}
+      <section className={styles.heroBand}>
+        <div className={styles.container}>
+          <div className={styles.heroInner}>
+            <div className={styles.priceRangeChip}>
+              <span className={styles.liveDot} aria-hidden="true" />
+              <span>
+                Plans from {lowPriceStr} to {highPriceStr} / user / month (+ Custom &amp; Hybrid)
+              </span>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* 3. WHY BUSINESSES SWITCH (PROBLEM VS SOLUTION) */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '5rem var(--site-gutter)',
-          background: 'rgba(10, 12, 18, 0.65)',
-          borderTop: '1px solid rgba(212, 175, 55, 0.16)',
-          borderBottom: '1px solid rgba(212, 175, 55, 0.16)',
-        }}
-      >
-        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', maxWidth: '840px', margin: '0 auto 3rem auto' }}>
-            <div className="page-badge">
-              <Sparkles size={14} color="#f5d77f" />
-              <span>Why Businesses Switch</span>
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.55rem)', fontWeight: 800, color: '#ffffff', margin: '0 0 1rem 0' }}>
-              {COMPARISON_SECTION.heading}
-            </h2>
-            <p style={{ color: '#a1a1aa', fontSize: '1rem', lineHeight: 1.65, margin: 0 }}>
-              {COMPARISON_SECTION.subtext}
+            <h1 className={styles.heroTitle}>
+              SPC Workspace — One Business OS for CRM, Calling, Attendance, Field Force, Payroll, GST&nbsp;&amp;&nbsp;AI
+            </h1>
+
+            <p className={styles.heroSubtitle}>
+              Run sales pipelines, cloud calling, geofenced and live GPS field teams, HR, payroll, GST billing, and AI workflows in one isolated multi-tenant workspace built for growing teams.
             </p>
-          </div>
 
-          <div
-            className="glass-card"
-            style={{
-              padding: '1.5rem',
-              background: 'rgba(12, 15, 22, 0.92)',
-              border: '1px solid rgba(212, 175, 55, 0.28)',
-            }}
-          >
-            {/* Header Row */}
-            <div className="spc-compare-row spc-compare-header">
-              <div
-                style={{
-                  padding: '0.85rem 1.1rem',
-                  borderRadius: '10px',
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  color: '#fca5a5',
-                  fontWeight: 800,
-                  fontSize: '0.86rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                }}
+            <div className={styles.heroCtas}>
+              <a
+                href={globalLinks.trialHero}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.ctaPrimaryGold}
               >
-                {COMPARISON_SECTION.leftHeader}
-              </div>
-              <div
-                style={{
-                  padding: '0.85rem 1.1rem',
-                  borderRadius: '10px',
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  border: '1px solid rgba(34, 197, 94, 0.3)',
-                  color: '#86efac',
-                  fontWeight: 800,
-                  fontSize: '0.86rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                }}
-              >
-                {COMPARISON_SECTION.rightHeader}
-              </div>
+                Start 3-Day Free Trial
+                <ArrowUpRight size={17} />
+              </a>
+
+              <a href="#pricing-plans" className={styles.ctaSecondaryDark}>
+                View Pricing
+              </a>
+
+              <a href="#contact-sales" className={styles.ctaSecondaryDark}>
+                Contact Sales
+              </a>
             </div>
 
-            {/* Comparison Rows */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.85rem' }}>
-              {COMPARISON_SECTION.rows.map((row, idx) => (
-                <div key={idx} className="spc-compare-row">
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.9rem 1.1rem',
-                      borderRadius: '10px',
-                      background: 'rgba(239, 68, 68, 0.05)',
-                      border: '1px solid rgba(239, 68, 68, 0.18)',
-                      color: '#d4d4d8',
-                      fontSize: '0.92rem',
-                    }}
-                  >
-                    <XCircle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
-                    <span>{row.before}</span>
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.9rem 1.1rem',
-                      borderRadius: '10px',
-                      background: 'rgba(34, 197, 94, 0.07)',
-                      border: '1px solid rgba(34, 197, 94, 0.25)',
-                      color: '#fef3c7',
-                      fontSize: '0.92rem',
-                      fontWeight: 600,
-                    }}
-                  >
-                    <CheckCircle2 size={18} color="#22c55e" style={{ flexShrink: 0 }} />
-                    <span>{row.after}</span>
-                  </div>
-                </div>
-              ))}
+            <div className={styles.trustRow} aria-label="Platform highlights">
+              <span className={styles.trustPill}>
+                <ShieldCheck size={15} color="#10b981" aria-hidden="true" />
+                Multi-tenant Isolation
+              </span>
+              <span className={styles.trustPill} aria-hidden="true">·</span>
+              <span className={styles.trustPill}>
+                <Receipt size={15} color="#f5d77f" aria-hidden="true" />
+                GST-Compliant Billing
+              </span>
+              <span className={styles.trustPill} aria-hidden="true">·</span>
+              <span className={styles.trustPill}>
+                <Laptop size={15} color="#818cf8" aria-hidden="true" />
+                Web / Android / iOS / Windows
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. COMPLETE PRODUCT SUITE (CORE FEATURE SHOWCASE 01-08) */}
-      <section
-        id="features"
-        style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            gap: '1.25rem',
-            marginBottom: '2.75rem',
-          }}
-        >
-          <div style={{ maxWidth: '760px' }}>
-            <div className="page-badge">
-              <Layers size={14} color="#f5d77f" />
-              <span>Complete Product Suite</span>
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.85rem, 4vw, 2.55rem)', fontWeight: 800, color: '#ffffff', margin: '0 0 0.65rem 0' }}>
-              8 Core Pillars. <span className="gold-gradient-text">30+ Integrated Modules.</span>
-            </h2>
-            <p style={{ color: '#a1a1aa', fontSize: '0.98rem', margin: 0 }}>
-              Explore every capability inside SPC Workspace — from Pan-India Lead CRM and 13-Stage Order Pipelines to Cloud Softphone, AI Copilot, and Live GPS Field Tracking.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowAllPillars(!showAllPillars)}
-            className="btn-secondary"
-            style={{ padding: '0.65rem 1.15rem', fontSize: '0.86rem' }}
-          >
-            <LayoutGrid size={16} color="#f5d77f" />
-            {showAllPillars ? 'Switch to Interactive Tabs' : 'View All 8 Modules Together'}
-          </button>
-        </div>
-
-        {showAllPillars ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: '1.5rem',
-            }}
-          >
-            {PRODUCT_SUITE.map((pillar) => (
-              <div
-                key={pillar.id}
-                id={pillar.id}
-                className="glass-card"
-                style={{ padding: '2rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                  <span className="code-tag" style={{ fontWeight: 800 }}>
-                    {pillar.num}
-                  </span>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '10px',
-                      background: 'rgba(212, 175, 55, 0.14)',
-                      border: '1px solid rgba(212, 175, 55, 0.35)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {renderIcon(pillar.iconName, 22)}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem 0' }}>
-                    {pillar.title}
-                  </h3>
-                  <p style={{ fontSize: '0.9rem', color: '#f5d77f', fontWeight: 600, margin: 0 }}>{pillar.tagline}</p>
-                </div>
-
-                <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', color: '#d4d4d8', fontSize: '0.88rem', lineHeight: 1.58 }}>
-                  {pillar.bullets.map((b, bIdx) => (
-                    <li key={bIdx}>{b}</li>
-                  ))}
-                </ul>
-
-                {Array.isArray(pillar.highlights) && pillar.highlights.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
-                    {pillar.highlights.slice(0, 4).map((hl, hIdx) => (
-                      <span key={hIdx} className="code-tag" style={{ fontSize: '0.72rem' }}>
-                        {hl}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="spc-suite-grid">
-            {/* Left Selector List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              {PRODUCT_SUITE.map((pillar, idx) => {
-                const isActive = idx === activePillarIndex;
+      {/* =================================================================
+          2. BILLING CYCLE TOGGLE & OPTIONAL CALCULATOR
+          ================================================================= */}
+      <section id="pricing-plans" className={styles.pricingBand} aria-label="Plans and pricing">
+        <div className={styles.wideContainer}>
+          <div className={styles.controlPanel}>
+            <div className={styles.cycleGroup} role="group" aria-label="Select billing cycle">
+              {cycles.map((cycle) => {
+                const isActive = cycle.id === activeCycle.id;
                 return (
                   <button
-                    key={pillar.id}
+                    key={cycle.id}
                     type="button"
-                    onClick={() => setActivePillarIndex(idx)}
-                    style={{
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.85rem',
-                      padding: '0.9rem 1rem',
-                      borderRadius: '12px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      background: isActive ? 'rgba(212, 175, 55, 0.16)' : 'rgba(14, 17, 24, 0.78)',
-                      border: isActive ? '1px solid #f5d77f' : '1px solid rgba(212, 175, 55, 0.16)',
-                      color: isActive ? '#ffffff' : '#a1a1aa',
-                    }}
+                    aria-pressed={isActive}
+                    onClick={() => setBillingCycleId(cycle.id)}
+                    className={`${styles.cycleBtn} ${isActive ? styles.cycleBtnActive : ''}`}
                   >
-                    <span
-                      style={{
-                        fontFamily: 'JetBrains Mono, monospace',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        color: isActive ? '#000000' : '#f5d77f',
-                        background: isActive ? '#f5d77f' : 'rgba(212, 175, 55, 0.14)',
-                        padding: '0.25rem 0.5rem',
-                        borderRadius: '6px',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {pillar.num}
+                    <span className={styles.cycleLabel}>{cycle.label}</span>
+                    <span className={styles.cycleSub}>
+                      {cycle.months} mo · {cycle.discountPct}% off
                     </span>
-                    <span style={{ fontWeight: isActive ? 700 : 500, fontSize: '0.92rem', flex: 1 }}>
-                      {pillar.shortTitle}
-                    </span>
-                    <ArrowRight size={15} color={isActive ? '#f5d77f' : '#52525b'} />
                   </button>
                 );
               })}
             </div>
 
-            {/* Right Active Detail Card */}
-            <div
-              className="glass-card"
-              style={{
-                padding: '2.4rem 2.2rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                background: 'linear-gradient(145deg, rgba(14, 17, 24, 0.96) 0%, rgba(20, 24, 34, 0.94) 100%)',
-                border: '1px solid rgba(212, 175, 55, 0.35)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                    <div
-                      style={{
-                        width: '50px',
-                        height: '50px',
-                        borderRadius: '12px',
-                        background: 'rgba(212, 175, 55, 0.16)',
-                        border: '1px solid rgba(212, 175, 55, 0.4)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {renderIcon(activePillar.iconName, 26)}
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.76rem', fontFamily: 'JetBrains Mono, monospace', color: '#f5d77f', fontWeight: 700 }}>
-                        MODULE PILLAR {activePillar.num}
-                      </div>
-                      <h3 style={{ fontSize: 'clamp(1.3rem, 2.5vw, 1.65rem)', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-                        {activePillar.title}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    padding: '0.9rem 1.15rem',
-                    borderRadius: '10px',
-                    background: 'rgba(212, 175, 55, 0.08)',
-                    borderLeft: '3px solid #f5d77f',
-                    color: '#fef3c7',
-                    fontWeight: 600,
-                    fontSize: '0.98rem',
-                    marginBottom: '1.5rem',
-                  }}
-                >
-                  {activePillar.tagline}
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem', marginBottom: '1.5rem' }}>
-                  {activePillar.bullets.map((bullet, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                      <CheckCircle2 size={18} color="#22c55e" style={{ marginTop: '0.2rem', flexShrink: 0 }} />
-                      <p style={{ margin: 0, color: '#e4e4e7', fontSize: '0.95rem', lineHeight: 1.6 }}>{bullet}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {Array.isArray(activePillar.highlights) && activePillar.highlights.length > 0 && (
-                  <div style={{ marginBottom: '1.5rem' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f5d77f', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.65rem' }}>
-                      Key Capabilities Included
-                    </div>
-                    <div className="spc-pillar-highlights">
-                      {activePillar.highlights.map((hl, hIdx) => (
-                        <div
-                          key={hIdx}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.55rem 0.75rem',
-                            borderRadius: '8px',
-                            background: 'rgba(10, 12, 18, 0.72)',
-                            border: '1px solid rgba(212, 175, 55, 0.2)',
-                            color: '#fef3c7',
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                          }}
-                        >
-                          <Check size={14} color="#22c55e" style={{ flexShrink: 0 }} />
-                          <span>{hl}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {pillarLiveModules.length > 0 && (
-                  <div
-                    style={{
-                      padding: '1rem 1.15rem',
-                      borderRadius: '12px',
-                      background: 'rgba(6, 7, 10, 0.72)',
-                      border: '1px solid rgba(212, 175, 55, 0.25)',
-                      marginBottom: '1.5rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.7rem' }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#f5d77f', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                        Live Module Pricing in This Pillar ({activeCycle.label})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => selectPillarInCalculator(pillarLiveModules)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          color: '#86efac',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
-                      >
-                        Select in Plan Calculator <ArrowRight size={13} />
-                      </button>
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-                      {pillarLiveModules.map((mod) => {
-                        const discounted = getDiscountedPrice(mod.monthly, activeCycle.discountPct);
-                        return (
-                          <div
-                            key={mod.id}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              padding: '0.42rem 0.75rem',
-                              borderRadius: '8px',
-                              background: 'rgba(212, 175, 55, 0.1)',
-                              border: '1px solid rgba(212, 175, 55, 0.28)',
-                              fontSize: '0.8rem',
-                            }}
-                          >
-                            <span style={{ color: '#e4e4e7', fontWeight: 600 }}>{mod.name}</span>
-                            <span style={{ color: '#f5d77f', fontWeight: 800 }}>
-                              ₹{discounted}/u/mo
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '0.85rem',
-                  paddingTop: '1.25rem',
-                  borderTop: '1px solid rgba(212, 175, 55, 0.16)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => openDemo(`SPC Workspace — ${activePillar.title}`)}
-                  className="btn-primary"
-                  style={{ padding: '0.7rem 1.35rem', fontSize: '0.9rem' }}
-                >
-                  <Zap size={16} />
-                  Book Live Demo for This Module
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectPillarInCalculator(pillarLiveModules)}
-                  className="btn-secondary"
-                  style={{ padding: '0.7rem 1.25rem', fontSize: '0.9rem' }}
-                >
-                  Add to Plan Calculator
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* 5. MULTI-PLATFORM ECOSYSTEM */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '5rem var(--site-gutter)',
-          background: 'rgba(10, 12, 18, 0.6)',
-          borderTop: '1px solid rgba(212, 175, 55, 0.16)',
-        }}
-      >
-        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto 3rem auto' }}>
-            <div className="page-badge">
-              <Globe size={14} color="#f5d77f" />
-              <span>Multi-Platform Ecosystem</span>
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.85rem, 4vw, 2.5rem)', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-              {PLATFORMS_SECTION.heading}
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-              gap: '1.5rem',
-              marginBottom: '1.75rem',
-            }}
-          >
-            {PLATFORMS_SECTION.items.map((plat, idx) => (
-              <div key={idx} className="glass-card" style={{ padding: '2rem 1.75rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.15rem' }}>
-                  <div
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '12px',
-                      background: 'rgba(212, 175, 55, 0.14)',
-                      border: '1px solid rgba(212, 175, 55, 0.35)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {renderIcon(plat.iconName, 24)}
-                  </div>
-                  <span className="code-tag">{plat.badge}</span>
-                </div>
-                <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.6rem 0' }}>
-                  {plat.title}
-                </h3>
-                <p style={{ color: '#a1a1aa', fontSize: '0.92rem', lineHeight: 1.6, margin: 0 }}>{plat.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Offline-First Sync Highlight */}
-          <div
-            className="glass-card"
-            style={{
-              padding: '1.4rem 1.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-              background: 'linear-gradient(90deg, rgba(212, 175, 55, 0.12) 0%, rgba(14, 17, 24, 0.94) 100%)',
-              border: '1px solid rgba(245, 215, 127, 0.4)',
-            }}
-          >
-            <div
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '10px',
-                background: 'rgba(212, 175, 55, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <WifiOff size={22} color="#f5d77f" />
-            </div>
-            <p style={{ margin: 0, color: '#fef3c7', fontSize: '0.95rem', lineHeight: 1.55, fontWeight: 600 }}>
-              ⚡ {PLATFORMS_SECTION.offlineNote}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. ENTERPRISE SECURITY, GOVERNANCE & SAAS READINESS */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto 3rem auto' }}>
-          <div className="page-badge">
-            <ShieldCheck size={14} color="#f5d77f" />
-            <span>Enterprise Security & Architecture</span>
-          </div>
-          <h2 style={{ fontSize: 'clamp(1.85rem, 4vw, 2.45rem)', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-            Enterprise Security, Governance & <span className="gold-gradient-text">SaaS Readiness</span>
-          </h2>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '1.5rem',
-          }}
-        >
-          {SECURITY_FEATURES.map((sec, idx) => (
-            <div key={idx} className="glass-card" style={{ padding: '1.9rem 1.65rem' }}>
-              <div
-                style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '10px',
-                  background: 'rgba(212, 175, 55, 0.14)',
-                  border: '1px solid rgba(212, 175, 55, 0.35)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: '1rem',
-                }}
-              >
-                {renderIcon(sec.iconName, 22)}
-              </div>
-              <h3 style={{ fontSize: '1.12rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.55rem 0' }}>
-                {sec.title}
-              </h3>
-              <p style={{ color: '#a1a1aa', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>{sec.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. WHO IS SPC WORKSPACE BUILT FOR? */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '5rem var(--site-gutter)',
-          background: 'rgba(10, 12, 18, 0.6)',
-          borderTop: '1px solid rgba(212, 175, 55, 0.16)',
-        }}
-      >
-        <div style={{ maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', maxWidth: '760px', margin: '0 auto 3rem auto' }}>
-            <div className="page-badge">
-              <Factory size={14} color="#f5d77f" />
-              <span>Built for Real Indian & Global Teams</span>
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.85rem, 4vw, 2.45rem)', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-              Who Is <span className="gold-gradient-text">SPC Workspace</span> Built For?
-            </h2>
-          </div>
-
-          <div className="spc-industries-grid">
-            {TARGET_INDUSTRIES.map((ind, idx) => (
-              <div key={idx} className="glass-card spc-industry-card" style={{ padding: '1.75rem 1.5rem' }}>
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    background: 'rgba(212, 175, 55, 0.14)',
-                    border: '1px solid rgba(212, 175, 55, 0.35)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  {renderIcon(ind.iconName, 21)}
-                </div>
-                <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.5rem 0' }}>
-                  {ind.title}
-                </h3>
-                <p style={{ color: '#a1a1aa', fontSize: '0.88rem', lineHeight: 1.58, margin: 0 }}>{ind.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. PRICING & PLANS — TRANSPARENT MODULAR RATE CARD */}
-      <section
-        id="pricing"
-        style={{ position: 'relative', zIndex: 1, padding: '5.5rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}
-      >
-        <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 2.5rem auto' }}>
-          <div className="page-badge">
-            <Calculator size={14} color="#f5d77f" />
-            <span>Transparent Modular Rate Card</span>
-          </div>
-          <h2 style={{ fontSize: 'clamp(1.9rem, 4.2vw, 2.7rem)', fontWeight: 800, color: '#ffffff', margin: '0 0 0.85rem 0' }}>
-            Pay Only for What Your Team Uses. <span className="gold-gradient-text">Scale Anytime.</span>
-          </h2>
-          <p style={{ color: '#a1a1aa', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>
-            Start with a single module or activate the complete enterprise suite. Switch modules, add seats, or upgrade billing cycles anytime as your business grows.
-          </p>
-          {isLiveSynced && (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                marginTop: '1rem',
-                padding: '0.35rem 0.85rem',
-                borderRadius: '999px',
-                background: 'rgba(34, 197, 94, 0.1)',
-                border: '1px solid rgba(34, 197, 94, 0.35)',
-                color: '#86efac',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-              }}
-            >
-              <span className="live-pulse-dot" />
-              <span>Live Synced with SaaS Master Pricing • {totalModuleCount} Active Modules</span>
-            </div>
-          )}
-        </div>
-
-        {/* Billing Cycle Selector */}
-        <div
-          className="glass-card"
-          style={{
-            padding: '1.25rem',
-            marginBottom: '2rem',
-            background: 'rgba(12, 15, 22, 0.9)',
-          }}
-        >
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#f5d77f', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'center', marginBottom: '0.85rem' }}>
-            🏷️ Choose Billing Cycle & Instant Discount
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-              gap: '0.75rem',
-            }}
-          >
-            {billingCycles.map((cycle) => {
-              const isSelected = cycle.id === billingCycleId;
-              return (
-                <button
-                  key={cycle.id}
-                  type="button"
-                  onClick={() => setBillingCycleId(cycle.id)}
-                  style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: '12px',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    position: 'relative',
-                    transition: 'all 0.2s ease',
-                    background: isSelected ? 'rgba(212, 175, 55, 0.18)' : 'rgba(20, 24, 34, 0.7)',
-                    border: isSelected ? '1.5px solid #f5d77f' : '1px solid rgba(212, 175, 55, 0.2)',
-                    color: '#ffffff',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.96rem', color: isSelected ? '#f5d77f' : '#ffffff' }}>
-                      {cycle.label}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        padding: '0.15rem 0.5rem',
-                        borderRadius: '999px',
-                        background: cycle.discountPct > 0 ? 'rgba(34, 197, 94, 0.18)' : 'rgba(255,255,255,0.08)',
-                        color: cycle.discountPct > 0 ? '#86efac' : '#d4d4d8',
-                      }}
-                    >
-                      {cycle.badge}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#a1a1aa', marginTop: '0.25rem' }}>
-                    {cycle.duration} {cycle.popular ? '• Most Popular' : ''}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Pricing View Switcher */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: '0.85rem',
-            marginBottom: '2.25rem',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setPricingTab('bundles')}
-            className={`filter-btn ${pricingTab === 'bundles' ? 'active' : ''}`}
-          >
-            ⭐ Recommended Ready-Made Bundles
-          </button>
-          <button
-            type="button"
-            onClick={() => setPricingTab('calculator')}
-            className={`filter-btn ${pricingTab === 'calculator' ? 'active' : ''}`}
-          >
-            🧩 Build Your Own Plan (À La Carte Calculator)
-          </button>
-        </div>
-
-        {/* TAB 1: READY-MADE BUNDLES */}
-        {pricingTab === 'bundles' && (
-          <div>
-            <div className="spc-bundles-grid" style={{ marginBottom: '1.5rem' }}>
-              {standardBundles.map((bundle) => {
-                const discounted = getDiscountedPrice(bundle.monthly, activeCycle.discountPct);
-                const isYearly = activeCycle.id === 'yearly';
-                const yearlyCyclePct = billingCycles.find((c) => c.cycleCode === 'YEARLY')?.discountPct ?? 20;
-                return (
-                  <div
-                    key={bundle.id}
-                    className="glass-card"
-                    style={{
-                      padding: '1.85rem 1.45rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      position: 'relative',
-                      border: bundle.popular
-                        ? '2px solid #f5d77f'
-                        : '1px solid rgba(212, 175, 55, 0.25)',
-                      background: bundle.popular
-                        ? 'linear-gradient(155deg, rgba(212, 175, 55, 0.14) 0%, rgba(14, 17, 24, 0.96) 65%)'
-                        : 'rgba(14, 17, 24, 0.9)',
-                    }}
-                  >
-                    {bundle.popular && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: '-12px',
-                          right: '16px',
-                          background: 'linear-gradient(135deg, #f5d77f, #d4af37)',
-                          color: '#000000',
-                          fontSize: '0.7rem',
-                          fontWeight: 900,
-                          padding: '0.2rem 0.65rem',
-                          borderRadius: '6px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.04em',
-                        }}
-                      >
-                        Most Popular
-                      </div>
-                    )}
-
-                    <div style={{ fontSize: '0.74rem', color: '#f5d77f', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-                      Best for: {bundle.bestFor}
-                    </div>
-
-                    <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff', margin: '0 0 1rem 0' }}>
-                      {bundle.name}
-                    </h3>
-
-                    <div
-                      style={{
-                        background: 'rgba(6, 7, 10, 0.72)',
-                        border: '1px solid rgba(212, 175, 55, 0.22)',
-                        borderRadius: '12px',
-                        padding: '0.95rem',
-                        marginBottom: '1.2rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        <span className="gold-gradient-text" style={{ fontSize: '1.85rem', fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap' }}>
-                          ₹{discounted.toLocaleString('en-IN')}
-                        </span>
-                        <span style={{ fontSize: '0.8rem', color: '#a1a1aa', whiteSpace: 'nowrap' }}>/ user / mo</span>
-                        {activeCycle.discountPct > 0 && (
-                          <span style={{ fontSize: '0.8rem', color: '#71717a', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
-                            ₹{bundle.monthly.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: '#86efac', marginTop: '0.35rem', fontWeight: 600 }}>
-                        {isYearly
-                          ? `Yearly ${yearlyCyclePct}% OFF Rate • ₹${bundle.yearly.toLocaleString('en-IN')}/user/mo`
-                          : activeCycle.discountPct > 0
-                            ? `${activeCycle.label} (${activeCycle.discountPct}% OFF) • Monthly: ₹${bundle.monthly}`
-                            : `Standard Monthly Rate • Yearly (${yearlyCyclePct}% OFF): ₹${bundle.yearly}`}
-                      </div>
-                    </div>
-
-                    <div style={{ flex: 1, marginBottom: '1.4rem' }}>
-                      <div style={{ fontSize: '0.72rem', color: '#a1a1aa', textTransform: 'uppercase', fontWeight: 700, marginBottom: '0.45rem' }}>
-                        What’s Included
-                      </div>
-                      <p style={{ fontSize: '0.86rem', color: '#e4e4e7', lineHeight: 1.58, margin: 0 }}>
-                        {bundle.included}
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: 'auto' }}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openDemo(
-                            `SPC Workspace — ${bundle.name} (${activeCycle.label})`,
-                            `Interested in ${bundle.name} bundle at ₹${discounted}/user/mo (${activeCycle.label} billing).`
-                          )
-                        }
-                        className="btn-primary"
-                        style={{ width: '100%', padding: '0.7rem 1rem', fontSize: '0.88rem' }}
-                      >
-                        Book Live Demo
-                      </button>
-                      <a
-                        href={getWhatsAppQuoteHref(
-                          `Hello SuPuja Creations, I want a quote for SPC Workspace "${bundle.name}" bundle (${activeCycle.label} billing — ₹${discounted}/user/mo).`
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-secondary"
-                        style={{ width: '100%', padding: '0.62rem 1rem', fontSize: '0.84rem' }}
-                      >
-                        <MessageCircle size={15} color="#22c55e" />
-                        Get Quote on WhatsApp
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {enterpriseBundle && (() => {
-              const entDiscounted = getDiscountedPrice(enterpriseBundle.monthly, activeCycle.discountPct);
-              const isYearly = activeCycle.id === 'yearly';
-              const yearlyCyclePct = billingCycles.find((c) => c.cycleCode === 'YEARLY')?.discountPct ?? 20;
-              return (
-                <div
-                  className="glass-card"
-                  style={{
-                    padding: '2rem 2.25rem',
-                    marginBottom: '1.25rem',
-                    border: '1.5px solid rgba(245, 215, 127, 0.5)',
-                    background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.14) 0%, rgba(14, 17, 24, 0.96) 55%, rgba(184, 134, 11, 0.08) 100%)',
-                  }}
-                >
-                  <div className="spc-enterprise-card">
-                    <div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.6rem', marginBottom: '0.7rem' }}>
-                        <span className="code-tag" style={{ fontWeight: 800 }}>
-                          FLAGSHIP FULL SUITE
-                        </span>
-                        <span style={{ fontSize: '0.76rem', color: '#f5d77f', fontWeight: 700, textTransform: 'uppercase' }}>
-                          Best for: {enterpriseBundle.bestFor}
-                        </span>
-                      </div>
-
-                      <h3 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.7rem)', fontWeight: 800, color: '#ffffff', margin: '0 0 0.65rem 0' }}>
-                        {enterpriseBundle.name}
-                      </h3>
-
-                      <p style={{ fontSize: '0.92rem', color: '#e4e4e7', lineHeight: 1.6, margin: '0 0 1rem 0' }}>
-                        {enterpriseBundle.included}
-                      </p>
-
-                      {Array.isArray(enterpriseBundle.includedTags) && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                          {enterpriseBundle.includedTags.map((tag, tIdx) => (
-                            <span
-                              key={tIdx}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem',
-                                fontSize: '0.76rem',
-                                fontWeight: 600,
-                                color: '#fef3c7',
-                                background: 'rgba(6, 7, 10, 0.72)',
-                                border: '1px solid rgba(212, 175, 55, 0.25)',
-                                padding: '0.28rem 0.6rem',
-                                borderRadius: '6px',
-                              }}
-                            >
-                              <Check size={12} color="#22c55e" />
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        background: 'rgba(6, 7, 10, 0.82)',
-                        border: '1px solid rgba(212, 175, 55, 0.3)',
-                        borderRadius: '14px',
-                        padding: '1.35rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span className="gold-gradient-text" style={{ fontSize: '2.1rem', fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap' }}>
-                          ₹{entDiscounted.toLocaleString('en-IN')}
-                        </span>
-                        <span style={{ fontSize: '0.84rem', color: '#a1a1aa', whiteSpace: 'nowrap' }}>/ user / mo</span>
-                        {activeCycle.discountPct > 0 && (
-                          <span style={{ fontSize: '0.84rem', color: '#71717a', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
-                            ₹{enterpriseBundle.monthly.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#86efac', marginTop: '0.4rem', fontWeight: 600 }}>
-                        {isYearly
-                          ? `Yearly ${yearlyCyclePct}% OFF Rate • ₹${enterpriseBundle.yearly.toLocaleString('en-IN')}/user/mo`
-                          : activeCycle.discountPct > 0
-                            ? `${activeCycle.label} (${activeCycle.discountPct}% OFF) • Monthly: ₹${enterpriseBundle.monthly}`
-                            : `Standard Monthly Rate • Yearly (${yearlyCyclePct}% OFF): ₹${enterpriseBundle.yearly}`}
-                      </div>
-                      {enterpriseBundle.customDealNote && (
-                        <div style={{ fontSize: '0.78rem', color: '#f5d77f', marginTop: '0.3rem', fontWeight: 700, marginBottom: '1.1rem' }}>
-                          ({enterpriseBundle.customDealNote} for 25+ seats & white-label)
-                        </div>
-                      )}
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openDemo(
-                              `SPC Workspace — ${enterpriseBundle.name} (${activeCycle.label})`,
-                              `Interested in ${enterpriseBundle.name} at ₹${entDiscounted}/user/mo (${activeCycle.label} billing).`
-                            )
-                          }
-                          className="btn-primary"
-                          style={{ width: '100%', padding: '0.75rem 1rem', fontSize: '0.9rem' }}
-                        >
-                          <Zap size={16} />
-                          Book Enterprise Demo
-                        </button>
-                        <a
-                          href={getWhatsAppQuoteHref(
-                            `Hello SuPuja Creations, I want a custom quote for SPC Workspace "${enterpriseBundle.name}" (${activeCycle.label} billing — ₹${entDiscounted}/user/mo).`
-                          )}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn-secondary"
-                          style={{ width: '100%', padding: '0.65rem 1rem', fontSize: '0.85rem' }}
-                        >
-                          <MessageCircle size={15} color="#22c55e" />
-                          Get Custom Enterprise Quote
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <p style={{ textAlign: 'center', fontSize: '0.84rem', color: '#a1a1aa', margin: '0 0 2.5rem 0' }}>
-              {BUNDLE_FOOTNOTE}
-            </p>
-          </div>
-        )}
-
-        {/* TAB 2: BUILD YOUR OWN PLAN (INTERACTIVE À LA CARTE CALCULATOR) */}
-        {pricingTab === 'calculator' && (
-          <div style={{ marginBottom: '2.5rem' }}>
-            {/* Controls Bar */}
-            <div
-              className="glass-card"
-              style={{
-                padding: '1.25rem 1.5rem',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '1rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#f5d77f' }}>Team Size (Seats):</span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div className={styles.calcInputs}>
+              <div className={styles.calcField}>
+                <label htmlFor="calc-users" className={styles.calcFieldLabel}>
+                  Users
+                </label>
+                <div className={styles.stepper}>
                   <button
                     type="button"
-                    aria-label="Decrease seats"
-                    onClick={() => setSeats((s) => Math.max(1, (Number(s) || 1) - 1))}
-                    className="btn-secondary"
-                    style={{ padding: '0.4rem 0.65rem' }}
+                    aria-label="Decrease users"
+                    onClick={() => setUsers((u) => Math.max(1, (Number(u) || 1) - 1))}
+                    className={styles.stepBtn}
                   >
                     <Minus size={14} />
                   </button>
                   <input
+                    id="calc-users"
                     type="number"
                     min="1"
-                    max="5000"
-                    value={seats}
-                    onChange={(e) => setSeats(Math.max(1, Number(e.target.value) || 1))}
-                    className="form-input"
-                    style={{ width: '78px', textAlign: 'center', padding: '0.45rem 0.5rem', fontWeight: 800 }}
+                    max="100000"
+                    value={users}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setUsers(v === '' ? '' : Math.max(1, Math.min(100000, Math.round(Number(v) || 1))));
+                    }}
+                    className={styles.stepInput}
                   />
                   <button
                     type="button"
-                    aria-label="Increase seats"
-                    onClick={() => setSeats((s) => (Number(s) || 1) + 1)}
-                    className="btn-secondary"
-                    style={{ padding: '0.4rem 0.65rem' }}
+                    aria-label="Increase users"
+                    onClick={() => setUsers((u) => Math.min(100000, (Number(u) || 1) + 1))}
+                    className={styles.stepBtn}
                   >
                     <Plus size={14} />
                   </button>
                 </div>
-
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  {[5, 10, 25, 50].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setSeats(preset)}
-                      style={{
-                        padding: '0.32rem 0.65rem',
-                        borderRadius: '6px',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: Number(seats) === preset ? '#d4af37' : 'rgba(255,255,255,0.06)',
-                        color: Number(seats) === preset ? '#000000' : '#d4d4d8',
-                        border: '1px solid rgba(212, 175, 55, 0.3)',
-                      }}
-                    >
-                      {preset} Users
-                    </button>
-                  ))}
-                </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={selectFullEnterpriseModules}
-                  className="btn-secondary"
-                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.8rem' }}
-                >
-                  Select All Modules
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedModuleIds([])}
-                  className="btn-secondary"
-                  style={{ padding: '0.5rem 0.9rem', fontSize: '0.8rem', color: '#fca5a5' }}
-                >
-                  Clear All
-                </button>
+              <div className={styles.calcField}>
+                <label htmlFor="calc-branches" className={styles.calcFieldLabel}>
+                  Active Branches (incl. HQ)
+                </label>
+                <div className={styles.stepper}>
+                  <button
+                    type="button"
+                    aria-label="Decrease active branches"
+                    onClick={() => setBranches((b) => Math.max(1, (Number(b) || 1) - 1))}
+                    className={styles.stepBtn}
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <input
+                    id="calc-branches"
+                    type="number"
+                    min="1"
+                    max="10000"
+                    value={branches}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setBranches(v === '' ? '' : Math.max(1, Math.min(10000, Math.round(Number(v) || 1))));
+                    }}
+                    className={styles.stepInput}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Increase active branches"
+                    onClick={() => setBranches((b) => Math.min(10000, (Number(b) || 1) + 1))}
+                    className={styles.stepBtn}
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
               </div>
             </div>
+          </div>
 
-            {/* Smart Combo Tip Banner */}
-            {hasBothLeadAndCallingStandalone && comboSavings > 0 && (
-              <div
+          <div className={styles.syncStrip}>
+            <span
+              className={`${styles.syncBadge} ${
+                source === 'live' ? '' : styles.syncBadgeFallback
+              }`}
+            >
+              <span
+                className={styles.liveDot}
                 style={{
-                  background: 'rgba(212, 175, 55, 0.16)',
-                  border: '1px solid #f5d77f',
-                  borderRadius: '12px',
-                  padding: '0.95rem 1.25rem',
-                  marginBottom: '1.5rem',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.85rem',
+                  background: source === 'live' ? '#10b981' : '#94a3b8',
+                  boxShadow: source === 'live' ? '0 0 8px rgba(16,185,129,0.75)' : 'none',
                 }}
-              >
-                <div style={{ fontSize: '0.9rem', color: '#fef3c7', fontWeight: 600 }}>
-                  💡 You selected Lead Management (₹{leadRate}) + Cloud Calling (₹{callingRate}). Switch to the{' '}
-                  <strong style={{ color: '#f5d77f' }}>Combo Plan (₹{comboRate}/mo)</strong> and save ₹{comboSavings}/user/month!
-                </div>
-                <button
-                  type="button"
-                  onClick={switchToLeadCallingCombo}
-                  className="btn-primary"
-                  style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
-                >
-                  Switch to Combo & Save ₹{comboSavings}/user
-                </button>
-              </div>
-            )}
+                aria-hidden="true"
+              />
+              {source === 'live' ? 'Live Catalog Synced' : 'Published Reference Rates'}
+            </span>
 
-            <div className="spc-calc-grid">
-              {/* Left: 4 Modular Categories */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-                {modularCategories.map((category) => (
-                  <div key={category.id} className="glass-card" style={{ padding: '1.65rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', marginBottom: '1.1rem' }}>
-                      <div
-                        style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '8px',
-                          background: 'rgba(212, 175, 55, 0.14)',
-                          border: '1px solid rgba(212, 175, 55, 0.3)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {renderIcon(category.iconName, 19)}
+            <span>
+              Calculating for{' '}
+              <strong style={{ color: '#f8fafc' }}>
+                {safeUsers} {safeUsers === 1 ? 'user' : 'users'}
+              </strong>{' '}
+              ·{' '}
+              <strong style={{ color: '#f8fafc' }}>
+                {safeBranches} {safeBranches === 1 ? 'active branch' : 'active branches'} (incl. HQ)
+              </strong>{' '}
+              ·{' '}
+              <strong style={{ color: '#fde68a' }}>
+                {activeCycle.label} ({activeCycle.months} mo · {activeCycle.discountPct}% off)
+              </strong>{' '}
+              — all totals shown before GST.
+            </span>
+          </div>
+
+          {/* =================================================================
+              3. DEFAULT VIEW — 5 COMPACT FEATURED PLAN CARDS
+              OR
+              5. FULL COLLAPSIBLE 12-COLUMN COMPARISON MATRIX
+              ================================================================= */}
+          {viewMode === 'featured' ? (
+            <>
+              <div className={styles.featuredGrid}>
+                {featuredPlans.map((plan, idx) => {
+                  const prevPlan = idx > 0 ? featuredPlans[idx - 1] : null;
+                  const newFeatureKeys = getNewlyIncludedFeatureKeys(plan, prevPlan);
+                  const cycleAmounts = computeCycleAmountsPaise(
+                    plan.monthlyPaise,
+                    activeCycle.months,
+                    activeCycle.discountPct
+                  );
+                  const standalone = computePlanStandaloneMonthlyPaise(plan.featureKeys, featureMap);
+
+                  const extraBranches =
+                    plan.branchLimit === null ? 0 : Math.max(0, safeBranches - plan.branchLimit);
+                  const branchMix = getLowestCostBranchPackMix(extraBranches, branchPacks);
+                  const branchCycleAmounts = computeCycleAmountsPaise(
+                    branchMix.monthlyPaise,
+                    activeCycle.months,
+                    activeCycle.discountPct
+                  );
+
+                  const seatsFullCyclePaise = cycleAmounts.fullCyclePaise * safeUsers;
+                  const grandFullCyclePaise =
+                    seatsFullCyclePaise + branchCycleAmounts.fullCyclePaise;
+                  const showTeamBreakdown = safeUsers > 1 || extraBranches > 0;
+
+                  const planLinks = buildCrmLinks(crmOrigin, {
+                    planId: plan.id,
+                    users: safeUsers,
+                    branches: safeBranches,
+                    months: activeCycle.months,
+                  });
+
+                  const isDiscounted = activeCycle.discountPct > 0;
+
+                  return (
+                    <article
+                      key={plan.id}
+                      className={`${styles.planCard} ${plan.popular ? styles.planCardPopular : ''}`}
+                    >
+                      {plan.popular && (
+                        <div className={styles.popularRibbon}>★ POPULAR</div>
+                      )}
+
+                      <div className={styles.cardHeader}>
+                        <h2 className={styles.cardPlanName}>{plan.name}</h2>
+                        <span className={getModeBadgeClass(plan.attendanceMode)}>
+                          {plan.attendanceMode}
+                        </span>
                       </div>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-                        {category.title}
-                      </h3>
-                    </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      {category.modules.map((mod) => {
-                        const isChecked = selectedModuleIds.includes(mod.id);
-                        const discounted = getDiscountedPrice(mod.monthly, activeCycle.discountPct);
-                        return (
-                          <div
-                            key={mod.id}
-                            role="checkbox"
-                            aria-checked={isChecked}
-                            tabIndex={0}
-                            onClick={() => toggleModule(mod.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                toggleModule(mod.id);
-                              }
-                            }}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              justifyContent: 'space-between',
-                              gap: '1rem',
-                              padding: '1rem',
-                              borderRadius: '12px',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s ease',
-                              background: isChecked ? 'rgba(212, 175, 55, 0.14)' : 'rgba(10, 12, 18, 0.72)',
-                              border: isChecked ? '1px solid #f5d77f' : '1px solid rgba(212, 175, 55, 0.16)',
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', flex: 1 }}>
-                              <div
-                                style={{
-                                  width: '20px',
-                                  height: '20px',
-                                  borderRadius: '5px',
-                                  marginTop: '0.15rem',
-                                  flexShrink: 0,
-                                  border: isChecked ? '1px solid #f5d77f' : '1px solid rgba(255,255,255,0.28)',
-                                  background: isChecked ? '#d4af37' : 'transparent',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                {isChecked && <Check size={14} color="#000000" strokeWidth={3} />}
-                              </div>
+                      <div className={styles.priceBox}>
+                        <div className={styles.priceMainRow}>
+                          <span className={styles.priceAmount}>
+                            {formatInrFromPaise(cycleAmounts.effectiveMonthlyPaise)}
+                          </span>
+                          <span className={styles.priceUnit}>/ user / mo</span>
+                          {isDiscounted && (
+                            <span className={styles.priceStrike}>
+                              {formatInrFromPaise(cycleAmounts.baseMonthlyPaise)}
+                            </span>
+                          )}
+                        </div>
 
-                              <div>
-                                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem' }}>
-                                  <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.94rem' }}>
-                                    {mod.name}
-                                  </span>
-                                  {mod.isCombo && (
-                                    <span className="code-tag" style={{ fontSize: '0.68rem', padding: '0.12rem 0.45rem' }}>
-                                      COMBO DEAL
-                                    </span>
-                                  )}
-                                  {mod.isCustomAdded && (
-                                    <span
-                                      style={{
-                                        fontSize: '0.68rem',
-                                        padding: '0.12rem 0.45rem',
-                                        borderRadius: '5px',
-                                        background: 'rgba(34, 197, 94, 0.14)',
-                                        border: '1px solid rgba(34, 197, 94, 0.38)',
-                                        color: '#86efac',
-                                        fontWeight: 700,
-                                      }}
-                                    >
-                                      NEW
-                                    </span>
-                                  )}
-                                  {mod.oneTimeSetup && (
-                                    <span
-                                      style={{
-                                        fontSize: '0.68rem',
-                                        padding: '0.12rem 0.45rem',
-                                        borderRadius: '5px',
-                                        background: 'rgba(56, 189, 248, 0.14)',
-                                        border: '1px solid rgba(56, 189, 248, 0.35)',
-                                        color: '#7dd3fc',
-                                        fontWeight: 700,
-                                      }}
-                                    >
-                                      + ₹{mod.oneTimeSetup.toLocaleString('en-IN')} one-time setup
-                                    </span>
-                                  )}
-                                </div>
-                                <div style={{ fontSize: '0.82rem', color: '#a1a1aa', marginTop: '0.28rem', lineHeight: 1.5 }}>
-                                  {mod.features}
-                                </div>
-                              </div>
+                        <div className={styles.fullCycleLine}>
+                          {isDiscounted
+                            ? `Full ${activeCycle.label} ${formatInrFromPaise(cycleAmounts.fullCyclePaise)}/user`
+                            : `Billed monthly ${formatInrFromPaise(cycleAmounts.fullCyclePaise)}/user`}
+                        </div>
+
+                        {showTeamBreakdown && (
+                          <div className={styles.teamTotalBox}>
+                            <div className={styles.teamTotalRow}>
+                              <span>
+                                Seats ({safeUsers} × {activeCycle.months} mo)
+                              </span>
+                              <span>{formatInrFromPaise(seatsFullCyclePaise)}</span>
                             </div>
-
-                            <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                              <div style={{ fontWeight: 800, color: '#f5d77f', fontSize: '1.05rem' }}>
-                                ₹{discounted}
-                                <span style={{ fontSize: '0.72rem', color: '#a1a1aa', fontWeight: 500 }}>/u/mo</span>
+                            <div className={styles.teamTotalRow}>
+                              <span>Branch packs</span>
+                              <span>
+                                {extraBranches === 0
+                                  ? 'Included'
+                                  : formatInrFromPaise(branchCycleAmounts.fullCyclePaise)}
+                              </span>
+                            </div>
+                            {extraBranches > 0 && (
+                              <div className={styles.packMixHint}>
+                                +{extraBranches} extra {extraBranches === 1 ? 'branch' : 'branches'}:{' '}
+                                {branchMix.summary} (per company)
                               </div>
-                              {activeCycle.discountPct > 0 ? (
-                                <div style={{ fontSize: '0.72rem', color: '#71717a', textDecoration: 'line-through' }}>
-                                  ₹{mod.monthly}/mo
-                                </div>
-                              ) : (
-                                <div style={{ fontSize: '0.72rem', color: '#86efac' }}>Yearly: ₹{mod.yearly}</div>
-                              )}
+                            )}
+                            <div className={styles.teamTotalGrand}>
+                              <span>Cycle total (ex-GST)</span>
+                              <span>{formatInrFromPaise(grandFullCyclePaise)}</span>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Right: Sticky Live Plan Summary */}
-              <div className="spc-sticky-summary">
-                <div
-                  className="glass-card"
-                  style={{
-                    padding: '1.75rem 1.5rem',
-                    border: '1.5px solid rgba(245, 215, 127, 0.55)',
-                    background: 'linear-gradient(155deg, rgba(16, 20, 30, 0.98) 0%, rgba(10, 12, 18, 0.98) 100%)',
-                  }}
-                >
-                  <div style={{ fontSize: '0.74rem', color: '#f5d77f', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.35rem' }}>
-                    Your Custom SPC Workspace Plan
-                  </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '0 0 1rem 0' }}>
-                    {selectedModules.length} {selectedModules.length === 1 ? 'Module' : 'Modules'} • {calculatorSummary.safeSeats} Users
-                  </h3>
-
-                  <div
-                    style={{
-                      background: 'rgba(6, 7, 10, 0.78)',
-                      border: '1px solid rgba(212, 175, 55, 0.22)',
-                      borderRadius: '12px',
-                      padding: '1rem',
-                      marginBottom: '1rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#a1a1aa', marginBottom: '0.4rem' }}>
-                      <span>Billing Cycle:</span>
-                      <strong style={{ color: '#ffffff' }}>
-                        {activeCycle.label} ({activeCycle.discountPct > 0 ? `${activeCycle.discountPct}% OFF` : 'Standard'})
-                      </strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#a1a1aa', marginBottom: '0.4rem' }}>
-                      <span>Rate per User / Month:</span>
-                      <strong style={{ color: '#f5d77f' }}>₹{calculatorSummary.cyclePerUser.toLocaleString('en-IN')}</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#a1a1aa', marginBottom: '0.4rem' }}>
-                      <span>Monthly Total ({calculatorSummary.safeSeats} users):</span>
-                      <strong style={{ color: '#ffffff' }}>₹{calculatorSummary.totalPerMonth.toLocaleString('en-IN')}/mo</strong>
-                    </div>
-                    {activeCycle.months > 1 && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#a1a1aa', marginBottom: '0.4rem' }}>
-                        <span>{activeCycle.label} Billed ({activeCycle.months} mos):</span>
-                        <strong style={{ color: '#86efac' }}>₹{calculatorSummary.totalForCycle.toLocaleString('en-IN')}</strong>
+                        )}
                       </div>
-                    )}
-                    {calculatorSummary.oneTimeSetupFee > 0 && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#7dd3fc', paddingTop: '0.4rem', borderTop: '1px dashed rgba(255,255,255,0.12)' }}>
-                        <span>One-Time WhatsApp API Setup:</span>
-                        <strong>+ ₹{calculatorSummary.oneTimeSetupFee.toLocaleString('en-IN')}</strong>
-                      </div>
-                    )}
-                  </div>
 
-                  {selectedModules.length > 0 ? (
-                    <div style={{ maxHeight: '165px', overflowY: 'auto', marginBottom: '1rem', paddingRight: '0.25rem' }}>
-                      {selectedModules.map((m) => (
-                        <div
-                          key={m.id}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            fontSize: '0.8rem',
-                            color: '#d4d4d8',
-                            padding: '0.3rem 0',
-                            borderBottom: '1px solid rgba(255,255,255,0.06)',
-                          }}
-                        >
-                          <span>{m.name}</span>
-                          <span style={{ color: '#f5d77f', fontWeight: 700 }}>
-                            ₹{getDiscountedPrice(m.monthly, activeCycle.discountPct)}
-                          </span>
+                      <div className={styles.branchBadge}>
+                        <Building2 size={13} color="#f5d77f" aria-hidden="true" />
+                        <span>{formatBranchLimit(plan.branchLimit, { includeHqSuffix: true })}</span>
+                      </div>
+
+                      <div
+                        className={styles.standaloneLine}
+                        title={
+                          standalone.hasComboDeduplication
+                            ? 'LEADS_ONLY and CALLING_STANDALONE excluded because Leads + Calling combo is included.'
+                            : 'Sum of individual published add-on monthly rates.'
+                        }
+                      >
+                        Standalone value:{' '}
+                        <span className={styles.standaloneValue}>
+                          {formatInrFromPaise(standalone.userMonthlyPaise)}/u/mo
+                        </span>
+                        {standalone.companyMonthlyPaise > 0 && (
+                          <span> + {formatInrFromPaise(standalone.companyMonthlyPaise)}/co</span>
+                        )}
+                      </div>
+
+                      <div className={styles.featureSectionLabel}>
+                        {prevPlan
+                          ? `Everything in ${prevPlan.name}, plus:`
+                          : 'Includes core workspace access, plus:'}
+                      </div>
+
+                      <ul className={styles.featureList}>
+                        {newFeatureKeys.map((key) => {
+                          const feature = featureMap[key];
+                          if (!feature) return null;
+                          return (
+                            <li key={key} className={styles.featureItem}>
+                              <Check
+                                size={14}
+                                strokeWidth={2.75}
+                                className={styles.featureCheck}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {feature.label}
+                                {feature.unit === 'company' && (
+                                  <span className={styles.featureUnitTag}>
+                                    ({formatInrFromPaise(feature.monthlyPaise)}/co)
+                                  </span>
+                                )}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+
+                      {!prevPlan && (
+                        <div className={styles.cardCoreNote}>
+                          Also includes Home, Team, Basic Settings, User Manage &amp; Location Master (View+Req; Edit: Master).
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: '0.84rem', color: '#fca5a5', marginBottom: '1rem' }}>
-                      Select at least 1 module from the left to calculate your custom plan.
-                    </div>
-                  )}
-
-                  <div style={{ fontSize: '0.74rem', color: '#71717a', marginBottom: '1rem' }}>
-                    *Exclusive of 18% GST. Includes all FREE core platform features.
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                    <button
-                      type="button"
-                      disabled={selectedModules.length === 0}
-                      onClick={() =>
-                        openDemo(
-                          `Custom Plan (${selectedModules.length} Modules, ${activeCycle.label})`,
-                          buildCalculatorSummaryText(),
-                          calculatorSummary.safeSeats
-                        )
-                      }
-                      className="btn-primary"
-                      style={{ width: '100%', opacity: selectedModules.length === 0 ? 0.6 : 1 }}
-                    >
-                      <Zap size={16} />
-                      Book Demo with This Plan
-                    </button>
-
-                    <a
-                      href={getWhatsAppQuoteHref(
-                        `Hello SuPuja Creations, I built a custom SPC Workspace plan:\n\n${buildCalculatorSummaryText()}`
                       )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary"
-                      style={{ width: '100%' }}
-                    >
-                      <MessageCircle size={16} color="#22c55e" />
-                      Get Custom Quote on WhatsApp
-                    </a>
-                  </div>
-                </div>
+
+                      <div className={styles.cardCtas}>
+                        <a
+                          href={planLinks.buyNow}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={styles.cardBtnBuy}
+                        >
+                          Buy Now
+                        </a>
+
+                        {plan.trial === true && (
+                          <a
+                            href={planLinks.startTrial}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={styles.cardBtnTrial}
+                          >
+                            Start Free Trial
+                          </a>
+                        )}
+
+                        <a
+                          href={planLinks.customizePlan}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={styles.cardBtnCustomize}
+                        >
+                          Customize / Hybrid
+                        </a>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
+
+              {/* Included on ALL plans compact strip */}
+              <div className={styles.coreAllBanner}>
+                <strong style={{ color: '#6ee7b7' }}>Included on all plans:</strong>
+                <span className={styles.coreAllItem}>
+                  <Check size={13} color="#10b981" aria-hidden="true" />
+                  Home, Team &amp; Basic Settings
+                </span>
+                <span className={styles.coreAllItem}>
+                  <Check size={13} color="#10b981" aria-hidden="true" />
+                  User Manage (authorised admins)
+                </span>
+                <span className={styles.coreAllItem}>
+                  <Check size={13} color="#10b981" aria-hidden="true" />
+                  Location Master (view &amp; add request; edit Master Admin only)
+                </span>
+                <span className={styles.coreAllItem}>
+                  <Check size={13} color="#10b981" aria-hidden="true" />
+                  All stages for licensed modules
+                </span>
+              </div>
+            </>
+          ) : (
+            <SpcComparisonMatrix
+              crmOrigin={crmOrigin}
+              cycles={cycles}
+              plans={plans}
+              features={features}
+              activeCycleId={activeCycle.id}
+              onSelectCycle={setBillingCycleId}
+              users={safeUsers}
+              branches={safeBranches}
+              onBackToFeatured={handleBackToFeatured}
+            />
+          )}
+
+          {/* =================================================================
+              4. ACTION STRIP RIGHT BELOW THE 5 CARDS
+              ================================================================= */}
+          <div className={styles.actionStrip} style={{ marginTop: viewMode === 'featured' ? '1.15rem' : '0' }}>
+            <p className={styles.actionStripText}>
+              Looking for all {plans.length} plans, Custom modules or Hybrid add-ons?
+            </p>
+            <div className={styles.actionStripBtns}>
+              <button
+                type="button"
+                aria-expanded={viewMode === 'matrix'}
+                onClick={() => (viewMode === 'matrix' ? handleBackToFeatured() : handleOpenMatrix())}
+                className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}
+              >
+                <LayoutGrid size={15} />
+                {viewMode === 'matrix'
+                  ? '← Back to Featured 5 Cards'
+                  : `View All ${plans.length} Plans (${lowPriceStr}–${highPriceStr})`}
+              </button>
+
+              <a
+                href={globalLinks.buildCustom}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.actionBtn}
+              >
+                <SlidersHorizontal size={15} />
+                Build Custom
+              </a>
+
+              <a
+                href={globalLinks.hybridDefault}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.actionBtn}
+              >
+                <Sparkles size={15} />
+                Hybrid
+              </a>
             </div>
-          </div>
-        )}
-
-        {/* Included FREE with Every Active Subscription */}
-        <div
-          className="glass-card"
-          style={{
-            padding: '2rem',
-            marginBottom: '1.5rem',
-            border: '1px solid rgba(34, 197, 94, 0.35)',
-            background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.06) 0%, rgba(14, 17, 24, 0.94) 100%)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1.15rem' }}>
-            <Gift size={22} color="#22c55e" />
-            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-              Included FREE with Every Active Subscription
-            </h3>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '0.85rem',
-            }}
-          >
-            {FREE_INCLUDED.map((item, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.9rem', color: '#fef3c7' }}>
-                <CheckCircle2 size={17} color="#22c55e" style={{ marginTop: '0.2rem', flexShrink: 0 }} />
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Billing & Tax Notes */}
-        <div
-          className="glass-card"
-          style={{
-            padding: '1.75rem 2rem',
-            background: 'rgba(12, 15, 22, 0.85)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' }}>
-            <Info size={19} color="#f5d77f" />
-            <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-              Billing & Tax Notes
-            </h3>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.1rem' }}>
-            {BILLING_NOTES.map((note, idx) => (
-              <div key={idx} style={{ fontSize: '0.88rem', color: '#a1a1aa', lineHeight: 1.55 }}>
-                <strong style={{ color: '#f5d77f' }}>{note.title}: </strong>
-                <span>{note.detail}</span>
-              </div>
-            ))}
           </div>
         </div>
       </section>
 
-      {/* 9. FREQUENTLY ASKED QUESTIONS */}
-      <section
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '4.5rem var(--site-gutter)',
-          background: 'rgba(10, 12, 18, 0.6)',
-          borderTop: '1px solid rgba(212, 175, 55, 0.16)',
-        }}
-      >
-        <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <div className="page-badge">
-              <Sparkles size={14} color="#f5d77f" />
-              <span>Common Questions</span>
+      {/* =================================================================
+          6. ADDITIONAL BRANCH PACKS SECTION
+          ================================================================= */}
+      <section className={styles.sectionBand} id="branch-packs">
+        <div className={styles.container}>
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionEyebrow}>
+              <Building2 size={13} />
+              Company-Level Add-on
             </div>
-            <h2 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.35rem)', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-              Frequently Asked Questions (FAQ)
+            <h2 className={styles.sectionTitle}>
+              Additional Branch Packs (Recurring per Company)
             </h2>
+            <p className={styles.sectionSubtitle}>
+              Branch packs are <strong style={{ color: '#fde68a' }}>NEVER multiplied by user count</strong>. HQ counts as 1 active branch, and inactive branches retain all historical data.
+            </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            {SPC_FAQS.map((faq, idx) => {
-              const isOpen = openFaqIdx === idx;
+          <div className={styles.branchPacksGrid}>
+            {branchPacks.map((pack) => {
+              const packAmounts = computeCycleAmountsPaise(
+                pack.monthlyPaise,
+                activeCycle.months,
+                activeCycle.discountPct
+              );
+              const isUnlimited = pack.branches === null;
               return (
                 <div
-                  key={idx}
-                  className="glass-card"
-                  style={{
-                    padding: '1.2rem 1.4rem',
-                    borderColor: isOpen ? 'rgba(245, 215, 127, 0.5)' : 'rgba(212, 175, 55, 0.2)',
-                  }}
+                  key={pack.id}
+                  className={`${styles.branchPackCard} ${
+                    isUnlimited ? styles.branchPackCardFeatured : ''
+                  }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
-                    aria-expanded={isOpen}
-                    style={{
-                      width: '100%',
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '1rem',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      color: '#ffffff',
-                      fontSize: '1.02rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown
-                      size={18}
-                      color="#f5d77f"
-                      style={{
-                        flexShrink: 0,
-                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                      }}
-                    />
-                  </button>
-                  {isOpen && (
-                    <p style={{ margin: '0.85rem 0 0 0', color: '#d4d4d8', fontSize: '0.94rem', lineHeight: 1.65 }}>
-                      {faq.a}
-                    </p>
-                  )}
+                  <div className={styles.branchPackLabel}>{pack.label}</div>
+                  <div className={styles.branchPackPrice}>
+                    {formatInrFromPaise(pack.monthlyPaise)}
+                    <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>/mo</span>
+                  </div>
+                  <div className={styles.branchPackSub}>
+                    {activeCycle.discountPct > 0
+                      ? `${activeCycle.label}: ${formatInrFromPaise(packAmounts.effectiveMonthlyPaise)}/mo (${formatInrFromPaise(packAmounts.fullCyclePaise)} total)`
+                      : 'Recurring per company · ex-GST'}
+                  </div>
                 </div>
               );
             })}
           </div>
-        </div>
-      </section>
 
-      {/* 10. FINAL CALL-TO-ACTION BANNER */}
-      <section style={{ position: 'relative', zIndex: 1, padding: '5rem var(--site-gutter) 6rem var(--site-gutter)', maxWidth: 'var(--site-max-width)', width: '100%', margin: '0 auto' }}>
-        <div
-          className="glass-card"
-          style={{
-            padding: '3.5rem 2rem',
-            textAlign: 'center',
-            border: '1.5px solid rgba(245, 215, 127, 0.5)',
-            background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.14) 0%, rgba(14, 17, 24, 0.96) 55%, rgba(184, 134, 11, 0.12) 100%)',
-          }}
-        >
-          <h2 style={{ fontSize: 'clamp(1.85rem, 4.2vw, 2.7rem)', fontWeight: 800, color: '#ffffff', margin: '0 0 1rem 0' }}>
-            {FINAL_CTA_DATA.headline}
-          </h2>
-          <p style={{ color: '#e4e4e7', fontSize: '1.02rem', lineHeight: 1.65, maxWidth: '760px', margin: '0 auto 2rem auto' }}>
-            {FINAL_CTA_DATA.subtext}
-          </p>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center', marginBottom: '2rem' }}>
-            <button
-              type="button"
-              onClick={() => openDemo('SPC Workspace — Full Platform Live Demo')}
-              className="btn-primary"
-            >
-              <Zap size={18} />
-              {FINAL_CTA_DATA.primaryCta}
-            </button>
-            <a
-              href={getWhatsAppQuoteHref(
-                'Hello SuPuja Creations, I want a custom quote and live demo for SPC Workspace.'
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-secondary"
-            >
-              <MessageCircle size={18} color="#22c55e" />
-              {FINAL_CTA_DATA.secondaryCta}
-            </a>
-          </div>
-
-          <div style={{ fontSize: '0.84rem', color: '#f5d77f', fontWeight: 600 }}>
-            {FINAL_CTA_DATA.footerLine}
+          <div className={styles.whatsappSetupBanner}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <MessageSquare size={20} color="#10b981" style={{ flexShrink: 0 }} aria-hidden="true" />
+              <div>
+                <strong style={{ color: '#ffffff' }}>One-time WhatsApp Setup Fee</strong>{' '}
+                <span style={{ color: '#cbd5e1' }}>
+                  (where applicable): per new account, separate from cycle discounts.
+                </span>
+              </div>
+            </div>
+            <div className={styles.whatsappSetupFee}>
+              {formatInrFromPaise(whatsappSetupFeePaise)} one-time
+            </div>
           </div>
         </div>
       </section>
 
-      {/* LIVE DEMO BOOKING MODAL */}
-      <SpcDemoModal
-        isOpen={demoModal.isOpen}
-        onClose={() => setDemoModal((prev) => ({ ...prev, isOpen: false }))}
-        initialPlanSummary={demoModal.planSummary}
-        initialMessage={demoModal.message}
-        initialSeats={demoModal.seats}
-      />
+      {/* =================================================================
+          7. UPGRADE, DOWNGRADE & USAGE TRANSPARENCY BLOCK
+          ================================================================= */}
+      <section className={styles.sectionBand} id="billing-policy">
+        <div className={styles.container}>
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionEyebrow}>
+              <ShieldCheck size={13} />
+              Transparent Billing &amp; Lifecycle
+            </div>
+            <h2 className={styles.sectionTitle}>
+              Upgrades, Downgrades &amp; Metered Usage Policy
+            </h2>
+          </div>
+
+          <div className={styles.transparencyGrid}>
+            <div className={styles.transparencyCard}>
+              <div
+                className={styles.transparencyIconWrap}
+                style={{ background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.35)' }}
+              >
+                <ArrowRightLeft size={19} color="#6ee7b7" aria-hidden="true" />
+              </div>
+              <h3 className={styles.transparencyTitle}>Instant Prorated Upgrades</h3>
+              <p className={styles.transparencyBody}>
+                Upgrades, add-ons, extra users, and branch packs activate immediately after verified payment with IST-based proration (existing paid term deducted, zero double charge).
+              </p>
+            </div>
+
+            <div className={styles.transparencyCard}>
+              <div
+                className={styles.transparencyIconWrap}
+                style={{ background: 'rgba(79, 70, 229, 0.18)', border: '1px solid rgba(129, 140, 248, 0.4)' }}
+              >
+                <CalendarClock size={19} color="#c7d2fe" aria-hidden="true" />
+              </div>
+              <h3 className={styles.transparencyTitle}>Safe Scheduled Downgrades</h3>
+              <p className={styles.transparencyBody}>
+                Downgrades and seat or branch reductions are scheduled for the next renewal date. An active capacity guard applies, and historical data is never deleted.
+              </p>
+            </div>
+
+            <div className={styles.transparencyCard}>
+              <div
+                className={styles.transparencyIconWrap}
+                style={{ background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(251, 191, 36, 0.38)' }}
+              >
+                <Activity size={19} color="#fde68a" aria-hidden="true" />
+              </div>
+              <h3 className={styles.transparencyTitle}>Separate Usage &amp; GST</h3>
+              <p className={styles.transparencyBody}>
+                Cloud Calling minutes, Meta WhatsApp conversation charges, SMS/RCS, AI tokens, AI Voice minutes, and additional storage are metered separately and excluded from fixed licence fees. GST applies as per invoice tax configuration (CGST+SGST intra-state / IGST inter-state).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =================================================================
+          8. INTERACTIVE FAQ + CONTACT SALES / DEMO FORM
+          ================================================================= */}
+      <section className={styles.sectionBand} id="faq">
+        <div className={styles.container}>
+          <div className={styles.faqContactGrid}>
+            <div>
+              <div className={styles.sectionEyebrow} style={{ marginBottom: '0.65rem' }}>
+                <Sparkles size={13} />
+                Frequently Asked Questions
+              </div>
+              <h2 className={styles.sectionTitle} style={{ textAlign: 'left', marginBottom: '1.25rem' }}>
+                Answers Before You Launch
+              </h2>
+
+              <div className={styles.faqList}>
+                {SPC_WORKSPACE_FAQS.map((item, idx) => {
+                  const isOpen = openFaqIdx === idx;
+                  return (
+                    <div
+                      key={item.q}
+                      className={`${styles.faqItem} ${isOpen ? styles.faqItemOpen : ''}`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                        className={styles.faqButton}
+                      >
+                        <span>{item.q}</span>
+                        <ChevronDown
+                          size={17}
+                          color="#f5d77f"
+                          style={{
+                            flexShrink: 0,
+                            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.18s ease',
+                          }}
+                        />
+                      </button>
+                      {isOpen && <p className={styles.faqAnswer}>{item.a}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <SpcContactSalesForm
+              crmOrigin={crmOrigin}
+              plans={plans}
+              activeCycleMonths={activeCycle.months}
+              defaultUsers={safeUsers}
+              defaultBranches={safeBranches}
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

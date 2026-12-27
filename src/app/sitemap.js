@@ -53,6 +53,11 @@ export default function sitemap() {
       changeFrequency: 'monthly',
       priority: 0.85,
     },
-    ...Object.values(policies).map(({ href }) => ({ url: `${baseUrl}${href}` })),
+    ...Object.values(policies).map(({ href }) => ({
+      url: `${baseUrl}${href}`,
+      lastModified,
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    })),
   ];
 }

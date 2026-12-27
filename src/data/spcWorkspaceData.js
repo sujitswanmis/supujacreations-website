@@ -660,6 +660,10 @@ export const SPC_FAQS = [
     q: 'Q5. How do Yearly and Quarterly discounts work?',
     a: 'Choose Quarterly billing for 5% off, Half-Yearly for 10% off, or Yearly billing for a flat 20% discount across all selected modules.',
   },
+  {
+    q: 'Q6. How do I log in or start a free trial on SPC Workspace (SPC Workplace Portal)?',
+    a: 'Visit app.supujacreations.com to sign in with your official email and password or Email OTP, or click Register Workspace to start a 3-day free trial for your company.',
+  },
 ];
 
 export const FINAL_CTA_DATA = {

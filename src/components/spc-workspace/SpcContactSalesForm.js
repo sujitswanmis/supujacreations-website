@@ -10,6 +10,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { WHATSAPP_NUMBER, buildCrmLinks } from '../../lib/spcCatalog';
+import { identifyLeadVisitor, trackEvent } from '../../lib/analytics';
 import styles from './SpcWorkspace.module.css';
 
 export default function SpcContactSalesForm({
@@ -181,8 +182,30 @@ export default function SpcContactSalesForm({
         data.id ||
         null;
 
+      const resolvedLeadId = enquiryCode ? String(enquiryCode) : '';
+
+      try {
+        localStorage.setItem('supuja_lead_submitted_at', String(Date.now()));
+      } catch {}
+
+      trackEvent('generate_lead', {
+        form_type: 'spc_contact_sales_form',
+        lead_id: resolvedLeadId,
+        plan_id: form.planId,
+        plan_label: selectedPlanLabel(),
+        users: payload.users,
+        branches: payload.branches,
+        billing_months: activeCycleMonths,
+      });
+
+      identifyLeadVisitor({
+        leadId: resolvedLeadId || `SPC-ENQ-${Date.now()}`,
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+      });
+
       setConfirmation({
-        code: enquiryCode ? String(enquiryCode) : null,
+        code: resolvedLeadId || null,
         name: form.name.trim(),
         planLabel: selectedPlanLabel(),
       });

@@ -10,6 +10,10 @@ export const metadata = {
   keywords: [
     'SuPuja Creations',
     'SPC Workspace',
+    'SPC Workplace',
+    'SuPuja Creations Workspace',
+    'SuPuja Creations Workplace',
+    'SPC Workspace Login',
     'All-in-One CRM India',
     'Cloud Calling CRM',
     'Field Force GPS Tracking',
@@ -27,6 +31,17 @@ export const metadata = {
   metadataBase: new URL('https://supujacreations.com'),
   alternates: {
     canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
   verification: {
     google:
@@ -72,11 +87,32 @@ export default function RootLayout({ children }) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ProfessionalService',
+    '@id': 'https://supujacreations.com/#organization',
     'name': 'SuPuja Creations',
+    'alternateName': [
+      'SPC',
+      'SPC Workspace',
+      'SPC Workplace',
+      'SuPuja Creations Automation',
+    ],
     'description': 'Enterprise Business OS (SPC Workspace) and MIS & Business Automation Agency providing CRM, Cloud Calling, Field Force, Google Workspace, FMS, and API automation solutions.',
     'url': 'https://supujacreations.com',
+    'logo': 'https://supujacreations.com/supuja-logo.png',
+    'image': 'https://supujacreations.com/supuja-logo.png',
     'telephone': '+91-9988119276',
     'email': 'sales@supujacreations.com',
+    'areaServed': {
+      '@type': 'Country',
+      'name': 'India',
+    },
+    'contactPoint': {
+      '@type': 'ContactPoint',
+      'telephone': '+91-9988119276',
+      'email': 'sales@supujacreations.com',
+      'contactType': 'sales',
+      'areaServed': 'IN',
+      'availableLanguage': ['English', 'Hindi'],
+    },
     'sameAs': [
       'https://www.facebook.com/supujacreations',
       'https://www.instagram.com/supujacreations'
@@ -84,14 +120,41 @@ export default function RootLayout({ children }) {
     'address': {
       '@type': 'PostalAddress',
       'addressCountry': 'IN'
-    }
+    },
+    'hasOfferCatalog': {
+      '@type': 'OfferCatalog',
+      'name': 'SuPuja Creations Products & Services',
+      'itemListElement': [
+        {
+          '@type': 'Offer',
+          'itemOffered': {
+            '@type': 'SoftwareApplication',
+            'name': 'SPC Workspace',
+            'url': 'https://supujacreations.com/spc-workspace',
+          },
+        },
+        {
+          '@type': 'Offer',
+          'itemOffered': {
+            '@type': 'Service',
+            'name': 'Enterprise MIS, FMS & Google Workspace Automation',
+            'url': 'https://supujacreations.com/services',
+          },
+        },
+      ],
+    },
   };
 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': 'https://supujacreations.com/#website',
     name: 'SuPuja Creations',
+    alternateName: ['SPC Workspace', 'SPC Workplace', 'SuPuja Creations Automation'],
     url: 'https://supujacreations.com',
+    publisher: {
+      '@id': 'https://supujacreations.com/#organization',
+    },
   };
 
   return (

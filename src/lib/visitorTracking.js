@@ -1,5 +1,5 @@
 const BOT_UA_REGEX =
-  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless|pingdom|uptime|curl|wget|python-requests|vercel-screenshot|google-inspectiontool|bytespider|ahrefs|semrush|mj12bot|dotbot|petalbot/i;
+  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless|headlesschrome|playwright|puppeteer|phantomjs|selenium|webdriver|pingdom|uptime|curl|wget|python-requests|go-http-client|axios|node-fetch|undici|datadog|sentry|checkly|gtmetrix|pagespeed|vercel|cloudflare-healthchecks|statuscake|newrelic|google-inspectiontool|bytespider|ahrefs|semrush|mj12bot|dotbot|petalbot|gptbot|claudebot|anthropic-ai|oai-searchbot|perplexitybot|applebot|bingpreview|meta-externalagent|twitterbot|linkedinbot|telegrambot|slackbot|discordbot/i;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

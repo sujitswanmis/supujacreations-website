@@ -28,7 +28,7 @@ function handleMissingTable(error) {
 export async function POST(req) {
   try {
     const ua = req.headers.get('user-agent') || '';
-    if (isBotUserAgent(ua)) {
+    if (!ua.trim() || isBotUserAgent(ua)) {
       return NextResponse.json({ ok: true, ignored: 'bot' });
     }
 
@@ -42,6 +42,10 @@ export async function POST(req) {
       body = JSON.parse(raw);
     } catch {
       return NextResponse.json({ ok: false, error: 'Invalid JSON' });
+    }
+
+    if (body.isWebdriver === true) {
+      return NextResponse.json({ ok: true, ignored: 'bot' });
     }
 
     const type = cleanString(body.type, 32);
@@ -74,6 +78,21 @@ export async function POST(req) {
       const utmMedium = cleanString(body.utmMedium, 100);
       const utmCampaign = cleanString(body.utmCampaign, 120);
       const screenSize = cleanString(body.screenSize, 32);
+
+      const threeSecondsAgoIso = new Date(Date.now() - 3000).toISOString();
+      const { data: recentDup, error: dupErr } = await supabase
+        .from('website_page_views')
+        .select('id')
+        .eq('visitor_id', visitorId)
+        .eq('page_path', pagePath)
+        .gte('created_at', threeSecondsAgoIso)
+        .limit(1);
+
+      if (dupErr) {
+        if (isMissingTableError(dupErr)) return handleMissingTable(dupErr);
+      } else if (Array.isArray(recentDup) && recentDup.length > 0) {
+        return NextResponse.json({ ok: true, ignored: 'duplicate' });
+      }
 
       const { data: existingVisitor, error: fetchErr } = await supabase
         .from('website_visitors')

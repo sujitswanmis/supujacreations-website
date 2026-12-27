@@ -21,6 +21,7 @@ export default function AnalyticsScripts() {
     lastSentSeconds: 0,
     maxScrollPercent: 0,
   });
+  const lastPageviewRef = useRef({ path: '', ts: 0 });
 
   // Delegated high-value CTA click tracking
   useEffect(() => {
@@ -75,6 +76,16 @@ export default function AnalyticsScripts() {
   // 1st-party pageview, active dwell duration, and scroll depth tracking
   useEffect(() => {
     if (pathname.startsWith('/admin')) return;
+    if (typeof navigator !== 'undefined' && navigator.webdriver === true) return;
+
+    const nowMs = Date.now();
+    if (
+      lastPageviewRef.current.path === pathname &&
+      nowMs - lastPageviewRef.current.ts < 2500
+    ) {
+      return;
+    }
+    lastPageviewRef.current = { path: pathname, ts: nowMs };
 
     const flushDuration = (useBeacon = false, minDelta = 1) => {
       const state = activeStateRef.current;

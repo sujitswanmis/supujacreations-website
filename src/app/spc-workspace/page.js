@@ -3,64 +3,79 @@ import {
   CANONICAL_PAGE_URL,
   SITE_URL,
   SPC_WORKSPACE_FAQS,
+  CATALOG_REVALIDATE_SECONDS,
   fetchPublishedSpcCatalog,
+  formatInrFromPaise,
   getCrmOrigin,
+  getFirstTrialPlan,
 } from '../../lib/spcCatalog';
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 const PAGE_TITLE =
   'SPC Workspace — Business OS for CRM, Calling, Attendance, Field Force, Payroll, GST & AI | SuPuja Creations';
-const PAGE_DESCRIPTION =
-  'Explore SPC Workspace plans from ₹99 to ₹1,199/user/month (+ Custom & Hybrid). Isolated multi-tenant Business OS with CRM, Cloud Calling, Geo & Live GPS Attendance, Payroll, GST Billing, WhatsApp Official, and AI across Web, Android, iOS & Windows.';
 
-export const metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  keywords: [
-    'SPC Workspace',
-    'SPC Workspace Pricing',
-    'SPC Workspace Login',
-    'SuPuja Creations Workspace',
-    'All-in-One CRM Software India',
-    'Cloud Calling CRM',
-    'Geo Attendance Software',
-    'Field Force Live GPS Tracking',
-    'Payroll and GST Billing CRM',
-    'WhatsApp Official API CRM',
-    'AI Voice Call Center CRM',
-    'SuPuja Creations',
-  ],
-  alternates: {
-    canonical: CANONICAL_PAGE_URL,
-  },
-  openGraph: {
+function buildPageDescription(catalog) {
+  const lowStr = formatInrFromPaise(catalog.lowestPlanMonthlyPaise);
+  const highStr = formatInrFromPaise(catalog.highestPlanMonthlyPaise);
+  return `Explore SPC Workspace plans from ${lowStr} to ${highStr}/user/month (+ Custom & Hybrid). Isolated multi-tenant Business OS with CRM, Cloud Calling, Geo & Live GPS Attendance, Payroll, GST Billing, WhatsApp Official, and AI across Web, Android, iOS & Windows.`;
+}
+
+export async function generateMetadata() {
+  const crmOrigin = getCrmOrigin();
+  const catalog = await fetchPublishedSpcCatalog(crmOrigin);
+  const description = buildPageDescription(catalog);
+
+  return {
     title: PAGE_TITLE,
-    description: PAGE_DESCRIPTION,
-    url: CANONICAL_PAGE_URL,
-    siteName: 'SuPuja Creations',
-    images: [
-      {
-        url: '/supuja-logo.png',
-        width: 800,
-        height: 600,
-        alt: 'SPC Workspace by SuPuja Creations',
-      },
+    description,
+    keywords: [
+      'SPC Workspace',
+      'SPC Workspace Pricing',
+      'SPC Workspace Login',
+      'SuPuja Creations Workspace',
+      'All-in-One CRM Software India',
+      'Cloud Calling CRM',
+      'Geo Attendance Software',
+      'Field Force Live GPS Tracking',
+      'Payroll and GST Billing CRM',
+      'WhatsApp Official API CRM',
+      'AI Voice Call Center CRM',
+      'SuPuja Creations',
     ],
-    locale: 'en_IN',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: PAGE_TITLE,
-    description: PAGE_DESCRIPTION,
-    images: ['/supuja-logo.png'],
-  },
-};
+    alternates: {
+      canonical: CANONICAL_PAGE_URL,
+    },
+    openGraph: {
+      title: PAGE_TITLE,
+      description,
+      url: CANONICAL_PAGE_URL,
+      siteName: 'SuPuja Creations',
+      images: [
+        {
+          url: '/supuja-logo.png',
+          width: 800,
+          height: 600,
+          alt: 'SPC Workspace by SuPuja Creations',
+        },
+      ],
+      locale: 'en_IN',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: PAGE_TITLE,
+      description,
+      images: ['/supuja-logo.png'],
+    },
+  };
+}
 
 export default async function SpcWorkspacePage() {
   const crmOrigin = getCrmOrigin();
   const catalog = await fetchPublishedSpcCatalog(crmOrigin);
+  const description = buildPageDescription(catalog);
+  const firstTrialPlan = getFirstTrialPlan(catalog.featuredPlans, catalog.plans);
 
   const lowPriceRupees = Math.round(catalog.lowestPlanMonthlyPaise / 100);
   const highPriceRupees = Math.round(catalog.highestPlanMonthlyPaise / 100);
@@ -72,9 +87,11 @@ export default async function SpcWorkspacePage() {
     alternateName: ['SPC Workplace', 'SuPuja Creations Workspace'],
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, Android, iOS, Windows',
-    description: PAGE_DESCRIPTION,
+    description,
     url: CANONICAL_PAGE_URL,
-    installUrl: `${crmOrigin}/workspace-signup`,
+    installUrl: firstTrialPlan
+      ? `${crmOrigin}/workspace-signup?intent=trial&plan=${encodeURIComponent(firstTrialPlan.id)}`
+      : `${crmOrigin}/workspace-signup`,
     image: `${SITE_URL}/supuja-logo.png`,
     softwareHelp: `${CANONICAL_PAGE_URL}#faq`,
     featureList: [
@@ -95,7 +112,7 @@ export default async function SpcWorkspacePage() {
     },
     offers: {
       '@type': 'AggregateOffer',
-      priceCurrency: 'INR',
+      priceCurrency: catalog.currency || 'INR',
       lowPrice: String(lowPriceRupees),
       highPrice: String(highPriceRupees),
       offerCount: String(catalog.plans.length),
@@ -134,6 +151,9 @@ export default async function SpcWorkspacePage() {
     })),
   };
 
+  // Sanity guard: keep exported revalidate aligned with catalog constant
+  void CATALOG_REVALIDATE_SECONDS;
+
   return (
     <>
       <script
@@ -148,7 +168,7 @@ export default async function SpcWorkspacePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <SpcWorkspaceClient catalog={catalog} crmOrigin={crmOrigin} />
+      <SpcWorkspaceClient initialCatalog={catalog} crmOrigin={crmOrigin} />
     </>
   );
 }

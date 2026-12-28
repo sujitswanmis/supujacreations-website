@@ -3,13 +3,28 @@ export const WHATSAPP_NUMBER = '919988119276';
 export const WHATSAPP_SETUP_FEE_PAISE = 199900; // ₹1,999 one-time per new account
 export const SITE_URL = 'https://supujacreations.com';
 export const CANONICAL_PAGE_URL = `${SITE_URL}/spc-workspace`;
+export const CATALOG_REVALIDATE_SECONDS = 60;
+
+export const DEFAULT_BASE_ACCESS = [
+  'Home, Team & Basic Settings',
+  'User Manage (authorised admins)',
+  'Location Master (view and request, Master Admin edit)',
+  'All stages for licensed modules',
+];
+
+export const DEFAULT_USAGE_DISCLAIMER =
+  'Cloud Calling minutes, WhatsApp/Meta conversation charges, SMS/RCS, AI tokens, AI Voice minutes and extra storage are metered separately and excluded from fixed licence plans.';
 
 export function sanitizeOrigin(raw) {
   if (!raw || typeof raw !== 'string') return DEFAULT_CRM_ORIGIN;
   const trimmed = raw.trim().replace(/\/+$/, '');
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))) {
+    if (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    ) {
       return parsed.origin;
     }
     return DEFAULT_CRM_ORIGIN;
@@ -19,11 +34,13 @@ export function sanitizeOrigin(raw) {
 }
 
 export function getCrmOrigin() {
-  return sanitizeOrigin(process.env.NEXT_PUBLIC_CRM_URL || process.env.CRM_ORIGIN || DEFAULT_CRM_ORIGIN);
+  return sanitizeOrigin(
+    process.env.NEXT_PUBLIC_CRM_URL || process.env.CRM_ORIGIN || DEFAULT_CRM_ORIGIN
+  );
 }
 
 // =========================================================================
-// REFERENCE BILLING CYCLES (4 synced cycles)
+// REFERENCE BILLING CYCLES (4 synced cycles — resilient fallback only)
 // =========================================================================
 export const BILLING_CYCLES_CATALOG = [
   { id: 'monthly', code: 'MONTHLY', label: 'Monthly', shortLabel: 'Monthly', months: 1, discountPct: 0 },
@@ -33,57 +50,57 @@ export const BILLING_CYCLES_CATALOG = [
 ];
 
 // =========================================================================
-// ALL 28 PUBLISHED FEATURE ADD-ONS (EXACT INTEGER PAISE)
+// ALL 28 PUBLISHED FEATURE ADD-ONS (fallback only — live API overrides all)
 // =========================================================================
 export const FEATURE_CATALOG = [
   // User Management & Security (3 paid add-ons; User Manage is included on ALL plans)
-  { key: 'ROLES', label: 'Roles & Permissions', shortLabel: 'Roles & Permissions', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company' },
-  { key: 'HIERARCHY', label: 'Org Hierarchy', shortLabel: 'Org Hierarchy', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company' },
-  { key: 'AUDIT', label: 'User Audit System', shortLabel: 'User Audit System', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company' },
+  { code: 'ROLES', key: 'ROLES', label: 'Roles & Permissions', shortLabel: 'Roles & Permissions', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company', kind: 'control', tier: 3 },
+  { code: 'HIERARCHY', key: 'HIERARCHY', label: 'Org Hierarchy', shortLabel: 'Org Hierarchy', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company', kind: 'control', tier: 4 },
+  { code: 'AUDIT', key: 'AUDIT', label: 'Audit & Sessions', shortLabel: 'Audit & Sessions', categoryId: 'user_security', monthlyPaise: 4900, unit: 'company', kind: 'control', tier: 6 },
 
   // Pipeline Views & Dashboards (4)
-  { key: 'STAGES', label: 'Stage views', shortLabel: 'Stage views', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user' },
-  { key: 'DASHBOARDS', label: 'Module dashboards', shortLabel: 'Module dashboards', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user' },
-  { key: 'BASIC', label: 'Basic Analytics', shortLabel: 'Basic Analytics', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user' },
-  { key: 'FULL', label: 'Full Analytics & Scorecard', shortLabel: 'Full Analytics & Scorecard', categoryId: 'views_dashboards', monthlyPaise: 9900, unit: 'user' },
+  { code: 'STAGES', key: 'STAGES', label: 'Stage views', shortLabel: 'Stage views', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user', kind: 'control', tier: 5 },
+  { code: 'DASHBOARDS', key: 'DASHBOARDS', label: 'Module dashboards', shortLabel: 'Module dashboards', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user', kind: 'control', tier: 6 },
+  { code: 'BASIC', key: 'BASIC', label: 'Basic Analytics', shortLabel: 'Basic Analytics', categoryId: 'views_dashboards', monthlyPaise: 4900, unit: 'user', kind: 'control', tier: 5 },
+  { code: 'FULL', key: 'FULL', label: 'Full Analytics & Scorecard', shortLabel: 'Full Analytics & Scorecard', categoryId: 'views_dashboards', monthlyPaise: 9900, unit: 'user', kind: 'control', tier: 6 },
 
   // Productivity & Tasks (3)
-  { key: 'SMART_CHECKLIST', label: 'Smart Checklist', shortLabel: 'Smart Checklist', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user' },
-  { key: 'TASK_DELEGATION', label: 'Task Delegation', shortLabel: 'Task Delegation', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user' },
-  { key: 'TASK_PLANNER', label: 'Task Planner', shortLabel: 'Task Planner', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user' },
+  { code: 'SMART_CHECKLIST', key: 'SMART_CHECKLIST', label: 'Smart Checklist', shortLabel: 'Smart Checklist', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 1 },
+  { code: 'TASK_DELEGATION', key: 'TASK_DELEGATION', label: 'Task Delegation', shortLabel: 'Task Delegation', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 2 },
+  { code: 'TASK_PLANNER', key: 'TASK_PLANNER', label: 'Task Planner', shortLabel: 'Task Planner', categoryId: 'productivity_tasks', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 2 },
 
   // HR & Field Operations (5)
-  { key: 'ATTENDANCE', label: 'Normal Attendance', shortLabel: 'Normal Attendance', categoryId: 'hr_field', monthlyPaise: 9900, unit: 'user' },
-  { key: 'GEO', label: 'Geo Attendance', shortLabel: 'Geo Attendance', categoryId: 'hr_field', monthlyPaise: 4900, unit: 'user' },
-  { key: 'FIELD_FORCE', label: 'Field Force & live GPS', shortLabel: 'Field Force & live GPS', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user' },
-  { key: 'RECRUITER', label: 'Recruiter / ATS', shortLabel: 'Recruiter / ATS', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user' },
-  { key: 'PAYROLL_SALARY', label: 'Payroll & Salary', shortLabel: 'Payroll & Salary', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user' },
+  { code: 'ATTENDANCE', key: 'ATTENDANCE', label: 'Normal Attendance', shortLabel: 'Normal Attendance', categoryId: 'hr_field', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 1 },
+  { code: 'GEO', key: 'GEO', label: 'Geo Attendance', shortLabel: 'Geo Attendance', categoryId: 'hr_field', monthlyPaise: 4900, unit: 'user', kind: 'control', tier: 4 },
+  { code: 'FIELD_FORCE', key: 'FIELD_FORCE', label: 'Field Force & live GPS', shortLabel: 'Field Force & live GPS', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user', kind: 'module', tier: 8 },
+  { code: 'RECRUITER', key: 'RECRUITER', label: 'Recruiter / ATS', shortLabel: 'Recruiter / ATS', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user', kind: 'module', tier: 8 },
+  { code: 'PAYROLL_SALARY', key: 'PAYROLL_SALARY', label: 'Payroll & Salary', shortLabel: 'Payroll & Salary', categoryId: 'hr_field', monthlyPaise: 14900, unit: 'user', kind: 'module', tier: 9 },
 
   // Sales & CRM (6)
-  { key: 'LEADS_ONLY', label: 'Lead Management', shortLabel: 'Lead Management', categoryId: 'sales_crm', monthlyPaise: 19900, unit: 'user' },
-  { key: 'PARTY_MASTER', label: 'Party Master', shortLabel: 'Party Master', categoryId: 'sales_crm', monthlyPaise: 9900, unit: 'user' },
-  { key: 'DAILY_ORDER_FOLLOWUP', label: 'Daily Order Follow-up', shortLabel: 'Daily Order Follow-up', categoryId: 'sales_crm', monthlyPaise: 14900, unit: 'user' },
-  { key: 'MONTHLY_PARTY_FEEDBACK', label: 'Monthly Party Feedback', shortLabel: 'Monthly Party Feedback', categoryId: 'sales_crm', monthlyPaise: 7900, unit: 'user' },
-  { key: 'COMPLAINT_MANAGEMENT', label: 'Complaints', shortLabel: 'Complaints', categoryId: 'sales_crm', monthlyPaise: 9900, unit: 'user' },
-  { key: 'END_CUSTOMER_MASTER', label: 'End Customers', shortLabel: 'End Customers', categoryId: 'sales_crm', monthlyPaise: 7900, unit: 'user' },
+  { code: 'LEADS_ONLY', key: 'LEADS_ONLY', label: 'Lead Management', shortLabel: 'Lead Management', categoryId: 'sales_crm', monthlyPaise: 19900, unit: 'user', kind: 'module', tier: 3 },
+  { code: 'PARTY_MASTER', key: 'PARTY_MASTER', label: 'Party Master', shortLabel: 'Party Master', categoryId: 'sales_crm', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 4 },
+  { code: 'DAILY_ORDER_FOLLOWUP', key: 'DAILY_ORDER_FOLLOWUP', label: 'Daily Order Follow-up', shortLabel: 'Daily Order Follow-up', categoryId: 'sales_crm', monthlyPaise: 14900, unit: 'user', kind: 'module', tier: 6 },
+  { code: 'MONTHLY_PARTY_FEEDBACK', key: 'MONTHLY_PARTY_FEEDBACK', label: 'Monthly Party Feedback', shortLabel: 'Monthly Party Feedback', categoryId: 'sales_crm', monthlyPaise: 7900, unit: 'user', kind: 'module', tier: 6 },
+  { code: 'COMPLAINT_MANAGEMENT', key: 'COMPLAINT_MANAGEMENT', label: 'Complaints', shortLabel: 'Complaints', categoryId: 'sales_crm', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 7 },
+  { code: 'END_CUSTOMER_MASTER', key: 'END_CUSTOMER_MASTER', label: 'End Customers', shortLabel: 'End Customers', categoryId: 'sales_crm', monthlyPaise: 7900, unit: 'user', kind: 'module', tier: 7 },
 
   // Communication Center (3)
-  { key: 'CALLING_STANDALONE', label: 'Cloud Calling', shortLabel: 'Cloud Calling', categoryId: 'communication_center', monthlyPaise: 24900, unit: 'user' },
-  { key: 'LEADS_WITH_CALLING', label: 'Leads + Calling', shortLabel: 'Leads + Calling (Combo)', categoryId: 'communication_center', monthlyPaise: 39900, unit: 'user' },
-  { key: 'WHATSAPP_OFFICIAL', label: 'WhatsApp Official', shortLabel: 'WhatsApp Official', categoryId: 'communication_center', monthlyPaise: 9900, unit: 'user', oneTimeSetupPaise: WHATSAPP_SETUP_FEE_PAISE },
+  { code: 'CALLING_STANDALONE', key: 'CALLING_STANDALONE', label: 'Cloud Calling', shortLabel: 'Cloud Calling', categoryId: 'communication_center', monthlyPaise: 24900, unit: 'user', kind: 'module', tier: 5 },
+  { code: 'LEADS_WITH_CALLING', key: 'LEADS_WITH_CALLING', label: 'Leads + Calling', shortLabel: 'Leads + Calling', categoryId: 'communication_center', monthlyPaise: 39900, unit: 'user', kind: 'module', tier: 5 },
+  { code: 'WHATSAPP_OFFICIAL', key: 'WHATSAPP_OFFICIAL', label: 'WhatsApp Official', shortLabel: 'WhatsApp Official', categoryId: 'communication_center', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 5, oneTimeSetupPaise: WHATSAPP_SETUP_FEE_PAISE },
 
   // Compliance & Finance (2)
-  { key: 'COMPLIANCE_ASSETS', label: 'Compliance & Assets', shortLabel: 'Compliance & Assets', categoryId: 'compliance_finance', monthlyPaise: 9900, unit: 'user' },
-  { key: 'FINANCE_GST', label: 'Billing & GST', shortLabel: 'Billing & GST', categoryId: 'compliance_finance', monthlyPaise: 29900, unit: 'user' },
+  { code: 'COMPLIANCE_ASSETS', key: 'COMPLIANCE_ASSETS', label: 'Compliance & Assets', shortLabel: 'Compliance & Assets', categoryId: 'compliance_finance', monthlyPaise: 9900, unit: 'user', kind: 'module', tier: 9 },
+  { code: 'FINANCE_GST', key: 'FINANCE_GST', label: 'Billing & GST', shortLabel: 'Billing & GST', categoryId: 'compliance_finance', monthlyPaise: 29900, unit: 'user', kind: 'module', tier: 10 },
 
   // AI Suite (2)
-  { key: 'AI_SUITE', label: 'AI Chat & RAG', shortLabel: 'AI Chat & RAG', categoryId: 'ai_suite', monthlyPaise: 19900, unit: 'user' },
-  { key: 'AI_VOICE_CALL_CENTER', label: 'AI Voice Call Center', shortLabel: 'AI Voice Call Center', categoryId: 'ai_suite', monthlyPaise: 39900, unit: 'user' },
+  { code: 'AI_SUITE', key: 'AI_SUITE', label: 'AI Chat & RAG', shortLabel: 'AI Chat & RAG', categoryId: 'ai_suite', monthlyPaise: 19900, unit: 'user', kind: 'module', tier: 10 },
+  { code: 'AI_VOICE_CALL_CENTER', key: 'AI_VOICE_CALL_CENTER', label: 'AI Voice Call Center', shortLabel: 'AI Voice Call Center', categoryId: 'ai_suite', monthlyPaise: 39900, unit: 'user', kind: 'module', tier: 10 },
 ];
 
 export const FEATURE_MAP = Object.fromEntries(FEATURE_CATALOG.map((f) => [f.key, f]));
 
-// 10 Collapsible Matrix Categories (exact order from specification)
+// 10 Collapsible Matrix Categories (plus optional bucket only if CRM adds new unmapped keys)
 export const MATRIX_CATEGORIES = [
   { id: 'plan_overview', title: 'Plan Overview' },
   { id: 'core_workspace', title: 'Core & Workspace' },
@@ -95,6 +112,7 @@ export const MATRIX_CATEGORIES = [
   { id: 'communication_center', title: 'Communication Center' },
   { id: 'compliance_finance', title: 'Compliance & Finance' },
   { id: 'ai_suite', title: 'AI Suite' },
+  { id: 'additional_modules', title: 'Additional Modules' },
 ];
 
 // Core base rows included on ALL plans (including Custom & Hybrid)
@@ -120,7 +138,7 @@ export const BRANCH_PACKS_CATALOG = [
 ];
 
 // =========================================================================
-// 10 FIXED PLANS (CUMULATIVE, EXACT INTEGER PAISE)
+// 10 FIXED PLANS (resilient fallback only — live API overrides all fields)
 // =========================================================================
 const LITE_FEATURES = ['SMART_CHECKLIST', 'ATTENDANCE'];
 const STARTER_FEATURES = [...LITE_FEATURES, 'TASK_DELEGATION', 'TASK_PLANNER'];
@@ -158,128 +176,46 @@ const INFINITE_FEATURES = [
 
 export const FEATURED_PLAN_IDS = ['starter', 'pro_plus', 'growth_plus', 'ultra_plus', 'infinite'];
 
+function buildFallbackAccessMap(featureKeys) {
+  const included = new Set(featureKeys);
+  return Object.fromEntries(
+    FEATURE_CATALOG.map((f) => [f.key, included.has(f.key) ? 'included' : 'addon'])
+  );
+}
+
+function buildFallbackPlanCycles(monthlyPaise, cycles = BILLING_CYCLES_CATALOG) {
+  return cycles.map((c) => {
+    const calc = computeCycleAmountsPaise(monthlyPaise, c.months, c.discountPct);
+    return {
+      name: c.label,
+      months: c.months,
+      discount: c.discountPct,
+      discountPercent: c.discountPct,
+      grossPerUserPaise: calc.baseFullCyclePaise,
+      discountPerUserPaise: calc.savingsPaise,
+      fullCyclePerUserPaise: calc.fullCyclePaise,
+      effectiveMonthlyPaise: calc.effectiveMonthlyPaise,
+    };
+  });
+}
+
 export const FIXED_PLANS_CATALOG = [
-  {
-    id: 'lite',
-    name: 'Lite',
-    monthlyPaise: 9900,
-    branchLimit: 1,
-    attendanceMode: 'Normal',
-    popular: false,
-    trial: true,
-    featureKeys: LITE_FEATURES,
-    featureStates: {},
-    tagline: 'Checklists & daily attendance for lean teams',
-  },
-  {
-    id: 'starter',
-    name: 'Starter',
-    monthlyPaise: 19900,
-    branchLimit: 2,
-    attendanceMode: 'Normal',
-    popular: false,
-    trial: true,
-    featureKeys: STARTER_FEATURES,
-    featureStates: {},
-    tagline: 'Tasks, delegation & attendance for small teams',
-  },
-  {
-    id: 'plus',
-    name: 'Plus',
-    monthlyPaise: 29900,
-    branchLimit: 3,
-    attendanceMode: 'Normal',
-    popular: false,
-    trial: true,
-    featureKeys: PLUS_FEATURES,
-    featureStates: {},
-    tagline: 'Adds Lead Management & role-based permissions',
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    monthlyPaise: 39900,
-    branchLimit: 5,
-    attendanceMode: 'Geo',
-    popular: false,
-    trial: true,
-    featureKeys: PRO_FEATURES,
-    featureStates: {},
-    tagline: 'Adds Party Master, Geo Attendance & Hierarchy',
-  },
-  {
-    id: 'pro_plus',
-    name: 'Pro+',
-    monthlyPaise: 49900,
-    branchLimit: 10,
-    attendanceMode: 'Geo',
-    popular: false,
-    trial: true,
-    featureKeys: PRO_PLUS_FEATURES,
-    featureStates: {},
-    tagline: 'CRM, Cloud Calling, WhatsApp & Analytics',
-  },
-  {
-    id: 'growth',
-    name: 'Growth',
-    monthlyPaise: 59900,
-    branchLimit: 15,
-    attendanceMode: 'Geo',
-    popular: false,
-    trial: true,
-    featureKeys: GROWTH_FEATURES,
-    featureStates: {},
-    tagline: 'Order pipeline, Feedback, Audit & Full Analytics',
-  },
-  {
-    id: 'growth_plus',
-    name: 'Growth+',
-    monthlyPaise: 69900,
-    branchLimit: 25,
-    attendanceMode: 'Geo',
-    popular: true,
-    trial: true,
-    featureKeys: GROWTH_PLUS_FEATURES,
-    featureStates: {},
-    tagline: 'Full Sales, Channel, Orders & Service Desk',
-  },
-  {
-    id: 'ultra',
-    name: 'Ultra',
-    monthlyPaise: 79900,
-    branchLimit: 50,
-    attendanceMode: 'Live',
-    popular: false,
-    trial: true,
-    featureKeys: ULTRA_FEATURES,
-    featureStates: {},
-    tagline: 'Adds live GPS Field Force & Recruitment ATS',
-  },
-  {
-    id: 'ultra_plus',
-    name: 'Ultra+',
-    monthlyPaise: 89900,
-    branchLimit: 100,
-    attendanceMode: 'Live',
-    popular: false,
-    trial: true,
-    featureKeys: ULTRA_PLUS_FEATURES,
-    featureStates: {},
-    tagline: 'Adds Payroll, Salary & Compliance Assets',
-  },
-  {
-    id: 'infinite',
-    name: 'Infinite',
-    monthlyPaise: 119900,
-    branchLimit: null, // Unlimited
-    attendanceMode: 'Live',
-    popular: false,
-    trial: true,
-    featureKeys: INFINITE_FEATURES,
-    featureStates: {},
-    tagline: 'Complete OS with GST Billing, AI Chat & AI Voice',
-  },
-];
+  { id: 'lite', name: 'Lite', monthlyPaise: 9900, branchLimit: 1, attendanceMode: 'Normal', popular: false, badge: '', trial: true, featureKeys: LITE_FEATURES },
+  { id: 'starter', name: 'Starter', monthlyPaise: 19900, branchLimit: 2, attendanceMode: 'Normal', popular: false, badge: '', trial: true, featureKeys: STARTER_FEATURES },
+  { id: 'plus', name: 'Plus', monthlyPaise: 29900, branchLimit: 3, attendanceMode: 'Normal', popular: false, badge: '', trial: true, featureKeys: PLUS_FEATURES },
+  { id: 'pro', name: 'Pro', monthlyPaise: 39900, branchLimit: 5, attendanceMode: 'Geo', popular: false, badge: '', trial: true, featureKeys: PRO_FEATURES },
+  { id: 'pro_plus', name: 'Pro+', monthlyPaise: 49900, branchLimit: 10, attendanceMode: 'Geo', popular: false, badge: '', trial: false, featureKeys: PRO_PLUS_FEATURES },
+  { id: 'growth', name: 'Growth', monthlyPaise: 59900, branchLimit: 15, attendanceMode: 'Geo', popular: false, badge: '', trial: false, featureKeys: GROWTH_FEATURES },
+  { id: 'growth_plus', name: 'Growth+', monthlyPaise: 69900, branchLimit: 25, attendanceMode: 'Geo', popular: true, badge: '', trial: false, featureKeys: GROWTH_PLUS_FEATURES },
+  { id: 'ultra', name: 'Ultra', monthlyPaise: 79900, branchLimit: 50, attendanceMode: 'Live', popular: false, badge: '', trial: false, featureKeys: ULTRA_FEATURES },
+  { id: 'ultra_plus', name: 'Ultra+', monthlyPaise: 89900, branchLimit: 100, attendanceMode: 'Live', popular: false, badge: '', trial: false, featureKeys: ULTRA_PLUS_FEATURES },
+  { id: 'infinite', name: 'Infinite', monthlyPaise: 119900, branchLimit: null, attendanceMode: 'Live', popular: false, badge: '', trial: false, featureKeys: INFINITE_FEATURES },
+].map((plan) => ({
+  ...plan,
+  canonicalId: plan.id,
+  featureStates: buildFallbackAccessMap(plan.featureKeys),
+  cycles: buildFallbackPlanCycles(plan.monthlyPaise),
+}));
 
 // =========================================================================
 // EXACT INTEGER PAISE MATH & FORMATTING HELPERS
@@ -288,20 +224,69 @@ export function computeCycleAmountsPaise(monthlyPaise, months, discountPct) {
   const safeMonthly = Math.max(0, Math.round(Number(monthlyPaise) || 0));
   const safeMonths = Math.max(1, Math.round(Number(months) || 1));
   const safeDiscount = Math.min(100, Math.max(0, Number(discountPct) || 0));
-  // Basis points keep integer math exact even for fractional discount percentages
   const discountBps = Math.round(safeDiscount * 100);
+  const grossPerUserPaise = safeMonthly * safeMonths;
   const effectiveMonthlyPaise = Math.round((safeMonthly * (10000 - discountBps)) / 10000);
   const fullCyclePaise = effectiveMonthlyPaise * safeMonths;
-  const baseFullCyclePaise = safeMonthly * safeMonths;
-  const savingsPaise = Math.max(0, baseFullCyclePaise - fullCyclePaise);
+  const savingsPaise = Math.max(0, grossPerUserPaise - fullCyclePaise);
 
   return {
     baseMonthlyPaise: safeMonthly,
     effectiveMonthlyPaise,
     fullCyclePaise,
-    baseFullCyclePaise,
+    baseFullCyclePaise: grossPerUserPaise,
     savingsPaise,
+    discountPercent: safeDiscount,
+    months: safeMonths,
+    fromApi: false,
   };
+}
+
+/**
+ * Prefers exact integer paise totals returned directly by the live CRM API inside `plan.cycles`.
+ * Falls back to integer basis-point math only if a cycle entry is absent.
+ */
+export function getPlanCycleAmounts(plan, activeCycle) {
+  const months = Math.max(1, Math.round(Number(activeCycle?.months) || 1));
+  const discountPct = Number(activeCycle?.discountPct ?? activeCycle?.discountPercent ?? 0);
+  const baseMonthlyPaise = Math.max(0, Math.round(Number(plan?.monthlyPaise) || 0));
+
+  const apiCycle = Array.isArray(plan?.cycles)
+    ? plan.cycles.find((c) => Number(c?.months) === months)
+    : null;
+
+  if (
+    apiCycle &&
+    Number.isFinite(Number(apiCycle.fullCyclePerUserPaise)) &&
+    Number.isFinite(Number(apiCycle.effectiveMonthlyPaise))
+  ) {
+    const grossPerUserPaise = Number.isFinite(Number(apiCycle.grossPerUserPaise))
+      ? Math.round(Number(apiCycle.grossPerUserPaise))
+      : baseMonthlyPaise * months;
+    const fullCyclePaise = Math.round(Number(apiCycle.fullCyclePerUserPaise));
+    const effectiveMonthlyPaise = Math.round(Number(apiCycle.effectiveMonthlyPaise));
+    const savingsPaise = Number.isFinite(Number(apiCycle.discountPerUserPaise))
+      ? Math.round(Number(apiCycle.discountPerUserPaise))
+      : Math.max(0, grossPerUserPaise - fullCyclePaise);
+    const resolvedDiscount = Number.isFinite(Number(apiCycle.discountPercent))
+      ? Number(apiCycle.discountPercent)
+      : Number.isFinite(Number(apiCycle.discount))
+        ? Number(apiCycle.discount)
+        : discountPct;
+
+    return {
+      baseMonthlyPaise,
+      effectiveMonthlyPaise,
+      fullCyclePaise,
+      baseFullCyclePaise: grossPerUserPaise,
+      savingsPaise,
+      discountPercent: resolvedDiscount,
+      months,
+      fromApi: true,
+    };
+  }
+
+  return computeCycleAmountsPaise(baseMonthlyPaise, months, discountPct);
 }
 
 export function formatInrFromPaise(paise, { forceDecimals = false } = {}) {
@@ -383,7 +368,6 @@ export function getLowestCostBranchPackMix(extraBranchesNeeded, branchPacks = BR
   }
 
   const maxPackSize = finitePacks[finitePacks.length - 1].branches;
-  // Cap DP size safely for very large branch counts — if need exceeds unlimited crossover, Unlimited wins anyway
   const dpCap = Math.min(need + maxPackSize, 600);
   const useUnlimitedDirect = unlimitedPack && need > 500;
 
@@ -493,6 +477,14 @@ export function getNewlyIncludedFeatureKeys(plan, previousPlan = null) {
   return (plan?.featureKeys || []).filter((key) => !prevSet.has(key));
 }
 
+export function getFirstTrialPlan(featuredPlans = [], allPlans = []) {
+  return (
+    featuredPlans.find((p) => p?.trial === true) ||
+    allPlans.find((p) => p?.trial === true) ||
+    null
+  );
+}
+
 export function buildCrmLinks(crmOrigin, { planId, users = 1, branches = 1, months = 1 } = {}) {
   const base = sanitizeOrigin(crmOrigin);
   const safeUsers = Math.max(1, Math.round(Number(users) || 1));
@@ -515,13 +507,31 @@ export function buildCrmLinks(crmOrigin, { planId, users = 1, branches = 1, mont
   };
 }
 
+export function getCatalogFingerprint(catalog) {
+  if (!catalog) return '';
+  return JSON.stringify({
+    source: catalog.source,
+    revision: catalog.revision ?? 0,
+    isPreview: Boolean(catalog.isPreview),
+    effectiveAt: catalog.effectiveAt ?? null,
+    currency: catalog.currency || 'INR',
+    baseAccess: catalog.baseAccess || [],
+    usageDisclaimer: catalog.usageDisclaimer || '',
+    whatsappSetupFeePaise: catalog.whatsappSetupFeePaise ?? 0,
+    cycles: catalog.cycles || [],
+    branchPacks: catalog.branchPacks || [],
+    features: catalog.features || [],
+    plans: catalog.plans || [],
+  });
+}
+
 // =========================================================================
 // FAQs (rendered on page + FAQPage JSON-LD)
 // =========================================================================
 export const SPC_WORKSPACE_FAQS = [
   {
     q: 'What is the difference between Fixed, Custom, and Hybrid plans?',
-    a: 'Fixed plans (Lite to Infinite, ₹99 to ₹1,199/user/month) bundle curated modules with built-in savings and a set branch limit. Custom lets you pick only the exact à-la-carte modules you need from scratch. Hybrid starts from any Fixed plan (such as Growth+) and lets you add extra individual modules on top without jumping to the next full tier.',
+    a: 'Fixed plans (Lite to Infinite) bundle curated modules with built-in savings and a set branch limit. Custom lets you pick only the exact à-la-carte modules you need from scratch. Hybrid starts from any Fixed plan (such as Growth+) and lets you add extra individual modules on top without jumping to the next full tier.',
   },
   {
     q: 'How do Normal, Geo, and Live attendance modes differ?',
@@ -533,15 +543,15 @@ export const SPC_WORKSPACE_FAQS = [
   },
   {
     q: 'How do Branch Packs work, and are they multiplied by user count?',
-    a: 'No — Additional Branch Packs are recurring per company and are NEVER multiplied by your user count. Your HQ always counts as 1 active branch. When you need more active branches than your plan includes, SPC Workspace automatically selects the lowest-cost pack mix (1 Branch ₹49/mo, 5 Branches ₹199/mo, 10 Branches ₹349/mo, 25 Branches ₹599/mo, or Unlimited ₹999/mo). Inactive branches always retain all historical data.',
+    a: 'No — Additional Branch Packs are recurring per company and are NEVER multiplied by your user count. Your HQ always counts as 1 active branch. When you need more active branches than your plan includes, SPC Workspace automatically selects the lowest-cost pack mix across the published 1, 5, 10, 25, and Unlimited branch packs. Inactive branches always retain all historical data.',
   },
   {
     q: 'Which usage charges are billed separately from fixed licence fees?',
-    a: 'Fixed licence fees cover software access only. Metered third-party usage — Cloud Calling telecom minutes, Meta WhatsApp conversation charges, SMS/RCS credits, AI tokens, AI Voice minutes, and additional storage — is billed separately based on actual consumption. One-time WhatsApp Official API setup (₹1,999 per new account, where applicable) is billed separately from cycle discounts. GST applies as per invoice tax configuration (CGST+SGST intra-state / IGST inter-state).',
+    a: 'Fixed licence fees cover software access only. Metered third-party usage — Cloud Calling telecom minutes, Meta WhatsApp conversation charges, SMS/RCS credits, AI tokens, AI Voice minutes, and additional storage — is billed separately based on actual consumption. One-time WhatsApp Official API setup (per new account, where applicable) is billed separately from cycle discounts. GST applies as per invoice tax configuration (CGST+SGST intra-state / IGST inter-state).',
   },
   {
     q: 'How does the 3-day free trial convert to a paid plan?',
-    a: 'Start a 3-day free trial directly at the SPC Workspace signup portal without losing your setup. When you are ready to go live, choose your plan, user count, active branch count, and billing cycle (Monthly, Quarterly, Half-Yearly, or Yearly) and complete verified payment — your workspace data, users, and configurations remain intact.',
+    a: 'Start a 3-day free trial directly on eligible plans at the SPC Workspace signup portal without losing your setup. When you are ready to go live, choose your plan, user count, active branch count, and billing cycle and complete verified payment — your workspace data, users, and configurations remain intact.',
   },
   {
     q: 'What is the policy for upgrades, downgrades, adding seats, or reducing branches?',
@@ -553,14 +563,25 @@ export const SPC_WORKSPACE_FAQS = [
 // SAFE STATIC FALLBACK & LIVE API NORMALIZER
 // =========================================================================
 export function buildFallbackCatalog(crmOrigin = DEFAULT_CRM_ORIGIN) {
-  const plans = FIXED_PLANS_CATALOG.map((p) => ({ ...p, featureKeys: [...p.featureKeys] }));
+  const plans = FIXED_PLANS_CATALOG.map((p) => ({
+    ...p,
+    featureKeys: [...p.featureKeys],
+    featureStates: { ...p.featureStates },
+    cycles: p.cycles.map((c) => ({ ...c })),
+  }));
   const lowestPlanMonthlyPaise = Math.min(...plans.map((p) => p.monthlyPaise));
   const highestPlanMonthlyPaise = Math.max(...plans.map((p) => p.monthlyPaise));
   const featuredPlans = FEATURED_PLAN_IDS.map((id) => plans.find((p) => p.id === id)).filter(Boolean);
 
   return {
     source: 'fallback',
+    revision: 0,
+    isPreview: false,
+    effectiveAt: null,
+    currency: 'INR',
     crmOrigin: sanitizeOrigin(crmOrigin),
+    baseAccess: [...DEFAULT_BASE_ACCESS],
+    usageDisclaimer: DEFAULT_USAGE_DISCLAIMER,
     cycles: BILLING_CYCLES_CATALOG.map((c) => ({ ...c })),
     plans,
     featuredPlans,
@@ -621,106 +642,80 @@ function normalizePlanId(raw) {
 function normalizeAttendanceMode(raw, fallback = 'Normal') {
   const s = String(raw || '').trim().toLowerCase();
   if (!s) return fallback;
+  if (s.includes('optional')) return 'Optional';
   if (s.includes('live') || s.includes('gps') || s.includes('field')) return 'Live';
   if (s.includes('geo')) return 'Geo';
   if (s.includes('normal') || s.includes('basic') || s.includes('standard')) return 'Normal';
   return fallback;
 }
 
-function normalizeLiveCatalogPayload(payload, crmOrigin) {
-  const root = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
-  if (!root || typeof root !== 'object') return null;
+function normalizeCycleId(months, rawName = '') {
+  const m = Number(months);
+  if (m === 1) return { id: 'monthly', code: 'MONTHLY', label: 'Monthly', shortLabel: 'Monthly' };
+  if (m === 3) return { id: 'quarterly', code: 'QUARTERLY', label: 'Quarterly', shortLabel: 'Quarterly' };
+  if (m === 6) return { id: 'half_yearly', code: 'HALF_YEARLY', label: 'Half-Yearly', shortLabel: 'Half-Yearly' };
+  if (m === 12) return { id: 'yearly', code: 'YEARLY', label: 'Yearly', shortLabel: 'Yearly' };
+  const label = String(rawName || `${m} Months`).trim();
+  const slug = normalizePlanId(label) || `months_${m}`;
+  return { id: slug, code: slug.toUpperCase(), label, shortLabel: label };
+}
 
-  const rawPlans = Array.isArray(root.plans)
-    ? root.plans
-    : Array.isArray(root.fixed_plans)
-      ? root.fixed_plans
-      : Array.isArray(root.fixedPlans)
-        ? root.fixedPlans
+function normalizeBranchPacks(root) {
+  const rawObject =
+    root.branchPacks && typeof root.branchPacks === 'object' && !Array.isArray(root.branchPacks)
+      ? root.branchPacks
+      : root.branch_packs && typeof root.branch_packs === 'object' && !Array.isArray(root.branch_packs)
+        ? root.branch_packs
         : null;
 
-  if (!rawPlans || rawPlans.length === 0) return null;
+  if (rawObject) {
+    const entries = Object.entries(rawObject)
+      .map(([rawKey, rawVal]) => {
+        const key = String(rawKey).trim().toLowerCase();
+        const numVal = Number(rawVal);
+        if (!Number.isFinite(numVal) || numVal < 0) return null;
+        const monthlyPaise = Math.round(numVal);
 
-  const refPlanById = Object.fromEntries(FIXED_PLANS_CATALOG.map((p) => [p.id, p]));
-  const refFeatureByKey = Object.fromEntries(FEATURE_CATALOG.map((f) => [f.key, f]));
+        if (key === 'unlimited') {
+          return {
+            id: 'branch_unlimited',
+            branches: null,
+            label: 'Unlimited',
+            monthlyPaise,
+          };
+        }
 
-  // Normalize billing cycles safely (whitelist only public fields)
-  const rawCycles = Array.isArray(root.billing_cycles)
-    ? root.billing_cycles
-    : Array.isArray(root.billingCycles)
-      ? root.billingCycles
-      : Array.isArray(root.cycles)
-        ? root.cycles
-        : [];
+        if (!/^\d+$/.test(key)) return null;
+        const branches = Math.round(Number(key));
+        if (!Number.isFinite(branches) || branches <= 0) return null;
 
-  let cycles = BILLING_CYCLES_CATALOG.map((c) => ({ ...c }));
-  if (rawCycles.length > 0) {
-    cycles = BILLING_CYCLES_CATALOG.map((refCycle) => {
-      const match = rawCycles.find((rc) => {
-        const code = String(rc?.code || rc?.cycle_code || rc?.cycleCode || rc?.id || '').toUpperCase().replace(/-/g, '_');
-        const months = Number(rc?.months || rc?.duration_months || rc?.durationMonths);
-        return code === refCycle.code || (Number.isFinite(months) && months === refCycle.months);
+        return {
+          id: `branch_${branches}`,
+          branches,
+          label: branches === 1 ? '1 Branch' : `${branches} Branches`,
+          monthlyPaise,
+        };
+      })
+      .filter(Boolean);
+
+    if (entries.length > 0) {
+      entries.sort((a, b) => {
+        if (a.branches === null) return 1;
+        if (b.branches === null) return -1;
+        return a.branches - b.branches;
       });
-      if (!match) return { ...refCycle };
-      const rawDiscount = match.discount_pct ?? match.discountPct ?? match.discount_percent ?? match.discountPercent ?? match.discount;
-      const discountPct =
-        typeof rawDiscount === 'number' && Number.isFinite(rawDiscount) && rawDiscount >= 0 && rawDiscount <= 90
-          ? rawDiscount
-          : refCycle.discountPct;
-      return {
-        ...refCycle,
-        discountPct,
-      };
-    });
-  } else if (root.discounts && typeof root.discounts === 'object') {
-    cycles = BILLING_CYCLES_CATALOG.map((refCycle) => {
-      const d = root.discounts[refCycle.code] ?? root.discounts[refCycle.id];
-      const discountPct = typeof d === 'number' && Number.isFinite(d) && d >= 0 && d <= 90 ? d : refCycle.discountPct;
-      return { ...refCycle, discountPct };
-    });
+      return entries;
+    }
   }
 
-  // Normalize public features / add-ons
-  const rawFeatures = Array.isArray(root.features)
-    ? root.features
-    : Array.isArray(root.addons)
-      ? root.addons
-      : Array.isArray(root.modules)
-        ? root.modules
-        : [];
-
-  const featureMap = new Map(FEATURE_CATALOG.map((f) => [f.key, { ...f }]));
-  for (const rf of rawFeatures) {
-    if (!isPublicRecord(rf)) continue;
-    const key = String(rf.key || rf.code || rf.process_code || rf.processCode || '').trim().toUpperCase();
-    if (!key) continue;
-    const ref = refFeatureByKey[key];
-    if (!ref) continue; // Only display mapped catalog features to keep matrix structure exact
-    const paise = parsePaise(
-      rf,
-      ['monthly_paise', 'monthlyPaise', 'price_paise', 'pricePaise', 'addon_paise', 'addonPaise', 'rate_paise', 'ratePaise'],
-      ['monthly_price', 'monthlyPrice', 'monthly_rate', 'monthlyRate', 'price', 'rate', 'monthly']
-    );
-    const rawUnit = String(rf.unit || rf.billing_unit || rf.billingUnit || '').trim().toLowerCase();
-    const unit = rawUnit.includes('company') || rawUnit === 'co' ? 'company' : rawUnit.includes('user') || rawUnit === 'u' ? 'user' : ref.unit;
-    featureMap.set(key, {
-      ...ref,
-      monthlyPaise: paise !== null ? paise : ref.monthlyPaise,
-      unit,
-    });
-  }
-  const features = FEATURE_CATALOG.map((f) => featureMap.get(f.key) || { ...f });
-
-  // Normalize branch packs
-  const rawPacks = Array.isArray(root.branch_packs)
+  const rawArray = Array.isArray(root.branch_packs)
     ? root.branch_packs
     : Array.isArray(root.branchPacks)
       ? root.branchPacks
       : [];
 
-  let branchPacks = BRANCH_PACKS_CATALOG.map((b) => ({ ...b }));
-  if (rawPacks.length > 0) {
-    const normalizedPacks = rawPacks
+  if (rawArray.length > 0) {
+    const normalizedPacks = rawArray
       .filter(isPublicRecord)
       .map((bp, idx) => {
         const rawBranches = bp.branches ?? bp.branch_count ?? bp.branchCount ?? bp.limit;
@@ -753,17 +748,223 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
         if (b.branches === null) return -1;
         return a.branches - b.branches;
       });
-      branchPacks = normalizedPacks;
+      return normalizedPacks;
     }
   }
 
-  // Normalize WhatsApp setup fee
+  return BRANCH_PACKS_CATALOG.map((b) => ({ ...b }));
+}
+
+function normalizePlanCycles(rawCycles, monthlyPaise, globalCycles) {
+  const byMonths = new Map();
+
+  if (Array.isArray(rawCycles)) {
+    for (const rc of rawCycles) {
+      if (!rc || typeof rc !== 'object') continue;
+      const months = Math.round(Number(rc.months ?? rc.duration_months ?? rc.durationMonths));
+      if (!Number.isFinite(months) || months <= 0) continue;
+
+      const rawDiscount =
+        rc.discountPercent ?? rc.discount_percent ?? rc.discountPct ?? rc.discount_pct ?? rc.discount ?? 0;
+      const discountPercent =
+        typeof rawDiscount === 'number' && Number.isFinite(rawDiscount) && rawDiscount >= 0 && rawDiscount <= 90
+          ? rawDiscount
+          : 0;
+
+      const fallbackCalc = computeCycleAmountsPaise(monthlyPaise, months, discountPercent);
+
+      const grossPerUserPaise = Number.isFinite(Number(rc.grossPerUserPaise))
+        ? Math.round(Number(rc.grossPerUserPaise))
+        : fallbackCalc.baseFullCyclePaise;
+      const fullCyclePerUserPaise = Number.isFinite(Number(rc.fullCyclePerUserPaise))
+        ? Math.round(Number(rc.fullCyclePerUserPaise))
+        : fallbackCalc.fullCyclePaise;
+      const effectiveMonthlyPaise = Number.isFinite(Number(rc.effectiveMonthlyPaise))
+        ? Math.round(Number(rc.effectiveMonthlyPaise))
+        : fallbackCalc.effectiveMonthlyPaise;
+      const discountPerUserPaise = Number.isFinite(Number(rc.discountPerUserPaise))
+        ? Math.round(Number(rc.discountPerUserPaise))
+        : Math.max(0, grossPerUserPaise - fullCyclePerUserPaise);
+
+      byMonths.set(months, {
+        name: String(rc.name || normalizeCycleId(months).label),
+        months,
+        discount: discountPercent,
+        discountPercent,
+        grossPerUserPaise,
+        discountPerUserPaise,
+        fullCyclePerUserPaise,
+        effectiveMonthlyPaise,
+      });
+    }
+  }
+
+  for (const gc of globalCycles) {
+    if (!byMonths.has(gc.months)) {
+      const calc = computeCycleAmountsPaise(monthlyPaise, gc.months, gc.discountPct);
+      byMonths.set(gc.months, {
+        name: gc.label,
+        months: gc.months,
+        discount: gc.discountPct,
+        discountPercent: gc.discountPct,
+        grossPerUserPaise: calc.baseFullCyclePaise,
+        discountPerUserPaise: calc.savingsPaise,
+        fullCyclePerUserPaise: calc.fullCyclePaise,
+        effectiveMonthlyPaise: calc.effectiveMonthlyPaise,
+      });
+    }
+  }
+
+  return Array.from(byMonths.values()).sort((a, b) => a.months - b.months);
+}
+
+export function normalizeLiveCatalogPayload(payload, crmOrigin = DEFAULT_CRM_ORIGIN) {
+  if (!payload || typeof payload !== 'object') return null;
+  if (payload.success === false) return null;
+
+  const root = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+  if (!root || typeof root !== 'object') return null;
+
+  const rawPlans = Array.isArray(root.plans)
+    ? root.plans
+    : Array.isArray(root.fixed_plans)
+      ? root.fixed_plans
+      : Array.isArray(root.fixedPlans)
+        ? root.fixedPlans
+        : null;
+
+  if (!rawPlans || rawPlans.length === 0) return null;
+
+  const refPlanById = Object.fromEntries(FIXED_PLANS_CATALOG.map((p) => [p.id, p]));
+  const refFeatureByKey = Object.fromEntries(FEATURE_CATALOG.map((f) => [f.key, f]));
+
+  // Normalize billing cycles safely (live billingCycles > cycles > discounts)
+  const rawCycles = Array.isArray(root.billingCycles)
+    ? root.billingCycles
+    : Array.isArray(root.billing_cycles)
+      ? root.billing_cycles
+      : Array.isArray(root.cycles)
+        ? root.cycles
+        : [];
+
+  let cycles = BILLING_CYCLES_CATALOG.map((c) => ({ ...c }));
+  if (rawCycles.length > 0) {
+    const normalized = rawCycles
+      .map((rc) => {
+        if (!rc || typeof rc !== 'object') return null;
+        const months = Math.round(Number(rc.months ?? rc.duration_months ?? rc.durationMonths));
+        if (!Number.isFinite(months) || months <= 0) return null;
+        const rawDiscount =
+          rc.discountPercent ?? rc.discount_percent ?? rc.discountPct ?? rc.discount_pct ?? rc.discount ?? 0;
+        const discountPct =
+          typeof rawDiscount === 'number' && Number.isFinite(rawDiscount) && rawDiscount >= 0 && rawDiscount <= 90
+            ? rawDiscount
+            : 0;
+        const meta = normalizeCycleId(months, rc.name);
+        return {
+          ...meta,
+          months,
+          discountPct,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.months - b.months);
+
+    if (normalized.length > 0) {
+      cycles = normalized;
+    }
+  } else if (root.discounts && typeof root.discounts === 'object') {
+    cycles = BILLING_CYCLES_CATALOG.map((refCycle) => {
+      const d = root.discounts[refCycle.code] ?? root.discounts[refCycle.id];
+      const discountPct =
+        typeof d === 'number' && Number.isFinite(d) && d >= 0 && d <= 90 ? d : refCycle.discountPct;
+      return { ...refCycle, discountPct };
+    });
+  }
+
+  // Normalize WhatsApp setup fee (exact integer paise)
   const whatsappSetupFeePaise =
     parsePaise(
       root,
-      ['whatsapp_setup_fee_paise', 'whatsappSetupFeePaise'],
-      ['whatsapp_setup_fee', 'whatsappSetupFee']
+      ['whatsappSetupFeePaise', 'whatsapp_setup_fee_paise', 'setupFeePaise', 'setup_fee_paise'],
+      ['whatsapp_setup_fee', 'whatsappSetupFee', 'setupFee']
     ) ?? WHATSAPP_SETUP_FEE_PAISE;
+
+  // Normalize public features / add-ons directly from live API
+  const rawFeatures = Array.isArray(root.features)
+    ? root.features
+    : Array.isArray(root.addons)
+      ? root.addons
+      : Array.isArray(root.modules)
+        ? root.modules
+        : [];
+
+  let features = [];
+  if (rawFeatures.length > 0) {
+    const seen = new Set();
+    for (const rf of rawFeatures) {
+      if (!isPublicRecord(rf)) continue;
+      const key = String(rf.key || rf.code || rf.process_code || rf.processCode || '')
+        .trim()
+        .toUpperCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+
+      const ref = refFeatureByKey[key] || null;
+      const paise = parsePaise(
+        rf,
+        ['monthlyPaise', 'monthly_paise', 'ratePaise', 'rate_paise', 'pricePaise', 'price_paise', 'addonPaise', 'addon_paise'],
+        ['rate', 'monthly_price', 'monthlyPrice', 'monthly_rate', 'monthlyRate', 'price', 'monthly']
+      );
+      if (paise === null && !ref) continue;
+
+      const rawUnit = String(rf.unit || rf.billing_unit || rf.billingUnit || '').trim().toLowerCase();
+      const unit =
+        rawUnit.includes('company') || rawUnit === 'co'
+          ? 'company'
+          : rawUnit.includes('user') || rawUnit === 'u'
+            ? 'user'
+            : ref?.unit || 'user';
+
+      const kind =
+        rf.kind === 'control' || rf.kind === 'module' ? rf.kind : ref?.kind || 'module';
+      const tier = Number.isFinite(Number(rf.tier)) ? Math.round(Number(rf.tier)) : ref?.tier || 99;
+      const label = String(rf.label || rf.name || ref?.label || key).trim();
+
+      features.push({
+        code: String(rf.code || key).trim().toUpperCase(),
+        key,
+        label,
+        shortLabel: label,
+        categoryId: ref?.categoryId || (kind === 'control' ? 'views_dashboards' : 'additional_modules'),
+        monthlyPaise: paise !== null ? paise : ref.monthlyPaise,
+        unit,
+        kind,
+        tier,
+        ...(key === 'WHATSAPP_OFFICIAL' ? { oneTimeSetupPaise: whatsappSetupFeePaise } : {}),
+      });
+    }
+
+    // Preserve familiar ordering within categories using reference order first, then live tier
+    const refOrder = new Map(FEATURE_CATALOG.map((f, i) => [f.key, i]));
+    features.sort((a, b) => {
+      const aIdx = refOrder.has(a.key) ? refOrder.get(a.key) : 1000 + a.tier;
+      const bIdx = refOrder.has(b.key) ? refOrder.get(b.key) : 1000 + b.tier;
+      return aIdx - bIdx;
+    });
+  }
+
+  if (features.length === 0) {
+    features = FEATURE_CATALOG.map((f) => ({
+      ...f,
+      ...(f.key === 'WHATSAPP_OFFICIAL' ? { oneTimeSetupPaise: whatsappSetupFeePaise } : {}),
+    }));
+  }
+
+  const featureKeySet = new Set(features.map((f) => f.key));
+
+  // Normalize branch packs (supports live object map AND array formats)
+  const branchPacks = normalizeBranchPacks(root);
 
   // Normalize published fixed plans (strictly whitelist public fields)
   const plans = rawPlans
@@ -773,56 +974,97 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
       const refPlan = refPlanById[normalizedId] || null;
       const monthlyPaise = parsePaise(
         rp,
-        ['monthly_paise', 'monthlyPaise', 'price_paise', 'pricePaise', 'base_monthly_paise', 'baseMonthlyPaise', 'rate_paise'],
-        ['monthly_price', 'monthlyPrice', 'price_per_user', 'pricePerUser', 'price', 'monthly', 'monthly_rate']
+        ['monthlyPaise', 'monthly_paise', 'ratePaise', 'rate_paise', 'pricePaise', 'price_paise', 'baseMonthlyPaise', 'base_monthly_paise'],
+        ['rate', 'monthly_price', 'monthlyPrice', 'price_per_user', 'pricePerUser', 'price', 'monthly', 'monthly_rate']
       );
       if (monthlyPaise === null) return null;
 
-      const rawBranchLimit = rp.branch_limit ?? rp.branchLimit ?? rp.max_branches ?? rp.maxBranches;
-      const isUnlimitedBranches =
+      // Respect explicit `null` from live API (`branchLimit: null` / `branches: null` === Unlimited)
+      let branchLimit;
+      const hasExplicitLimit =
+        Object.prototype.hasOwnProperty.call(rp, 'branchLimit') ||
+        Object.prototype.hasOwnProperty.call(rp, 'branch_limit') ||
+        Object.prototype.hasOwnProperty.call(rp, 'branches') ||
+        Object.prototype.hasOwnProperty.call(rp, 'max_branches') ||
+        Object.prototype.hasOwnProperty.call(rp, 'maxBranches');
+
+      const rawBranchLimit =
+        Object.prototype.hasOwnProperty.call(rp, 'branchLimit')
+          ? rp.branchLimit
+          : Object.prototype.hasOwnProperty.call(rp, 'branch_limit')
+            ? rp.branch_limit
+            : Object.prototype.hasOwnProperty.call(rp, 'branches')
+              ? rp.branches
+              : rp.max_branches ?? rp.maxBranches;
+
+      if (
         rp.unlimited_branches === true ||
         rp.is_unlimited_branches === true ||
-        String(rawBranchLimit || '').toLowerCase() === 'unlimited' ||
-        (rawBranchLimit === null && refPlan?.branchLimit === null) ||
-        (rawBranchLimit === undefined && refPlan?.branchLimit === null);
+        String(rawBranchLimit || '').trim().toLowerCase() === 'unlimited' ||
+        (hasExplicitLimit && rawBranchLimit === null)
+      ) {
+        branchLimit = null;
+      } else if (
+        rawBranchLimit !== undefined &&
+        rawBranchLimit !== null &&
+        Number.isFinite(Number(rawBranchLimit)) &&
+        Number(rawBranchLimit) > 0
+      ) {
+        branchLimit = Math.round(Number(rawBranchLimit));
+      } else {
+        branchLimit = refPlan ? refPlan.branchLimit : 1;
+      }
 
-      const branchLimit = isUnlimitedBranches
-        ? null
-        : Number.isFinite(Number(rawBranchLimit)) && Number(rawBranchLimit) > 0
-          ? Math.round(Number(rawBranchLimit))
-          : refPlan
-            ? refPlan.branchLimit
-            : 1;
-
-      const rawFeatureList = rp.feature_keys ?? rp.featureKeys ?? rp.features ?? rp.included_features ?? rp.includedFeatures;
-      let featureKeys = refPlan ? [...refPlan.featureKeys] : [];
+      // Authoritative feature access map & keys
       const featureStates = {};
+      let featureKeys = [];
 
+      if (rp.access && typeof rp.access === 'object' && !Array.isArray(rp.access)) {
+        for (const [rawKey, rawState] of Object.entries(rp.access)) {
+          const k = String(rawKey).trim().toUpperCase();
+          if (!featureKeySet.has(k)) continue;
+          const st = String(rawState || 'addon').trim().toLowerCase();
+          if (st === 'included' || st === 'true') {
+            featureStates[k] = 'included';
+            featureKeys.push(k);
+          } else if (st === 'limited' || st === 'partial') {
+            featureStates[k] = 'limited';
+            featureKeys.push(k);
+          } else {
+            featureStates[k] = 'addon';
+          }
+        }
+      }
+
+      const rawFeatureList =
+        rp.featureKeys ?? rp.feature_keys ?? rp.features ?? rp.includedFeatures ?? rp.included_features;
       if (Array.isArray(rawFeatureList)) {
-        const extracted = [];
         for (const fItem of rawFeatureList) {
           if (typeof fItem === 'string') {
             const k = fItem.trim().toUpperCase();
-            if (featureMap.has(k)) {
-              extracted.push(k);
+            if (!featureKeySet.has(k)) continue;
+            if (!featureStates[k] || featureStates[k] === 'addon') {
               featureStates[k] = 'included';
             }
+            if (!featureKeys.includes(k)) featureKeys.push(k);
           } else if (fItem && typeof fItem === 'object') {
             const k = String(fItem.key || fItem.code || fItem.feature_key || '').trim().toUpperCase();
-            if (!featureMap.has(k)) continue;
+            if (!featureKeySet.has(k)) continue;
             const st = String(fItem.state || fItem.status || 'included').trim().toLowerCase();
             if (st === 'included' || st === 'true' || fItem.included === true) {
-              extracted.push(k);
               featureStates[k] = 'included';
+              if (!featureKeys.includes(k)) featureKeys.push(k);
             } else if (st === 'limited' || st === 'partial') {
-              extracted.push(k);
               featureStates[k] = 'limited';
+              if (!featureKeys.includes(k)) featureKeys.push(k);
             }
           }
         }
-        if (extracted.length > 0) {
-          featureKeys = Array.from(new Set(extracted));
-        }
+      }
+
+      if (featureKeys.length === 0 && !rp.access && !Array.isArray(rawFeatureList) && refPlan) {
+        featureKeys = refPlan.featureKeys.filter((k) => featureKeySet.has(k));
+        for (const k of featureKeys) featureStates[k] = 'included';
       }
 
       const rawTrial = rp.trial ?? rp.trial_enabled ?? rp.trialEnabled ?? rp.allow_trial ?? rp.free_trial;
@@ -831,6 +1073,10 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
       const rawPopular = rp.popular ?? rp.is_popular ?? rp.isPopular ?? rp.highlighted;
       const popular = typeof rawPopular === 'boolean' ? rawPopular : refPlan ? refPlan.popular : false;
 
+      const badge = typeof rp.badge === 'string' ? rp.badge.trim() : '';
+
+      const planCycles = normalizePlanCycles(rp.cycles, monthlyPaise, cycles);
+
       return {
         id: String(rp.id || normalizedId),
         canonicalId: normalizedId,
@@ -838,14 +1084,15 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
         monthlyPaise,
         branchLimit,
         attendanceMode: normalizeAttendanceMode(
-          rp.attendance_mode ?? rp.attendanceMode,
+          rp.attendanceMode ?? rp.attendance_mode,
           refPlan?.attendanceMode || 'Normal'
         ),
         popular,
+        badge,
         trial,
         featureKeys,
         featureStates,
-        tagline: refPlan?.tagline || '',
+        cycles: planCycles,
       };
     })
     .filter(Boolean)
@@ -853,23 +1100,45 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
 
   if (plans.length === 0) return null;
 
-  // Resolve 5 featured plans (prefer canonical IDs, else explicit featured flag)
+  // Resolve 5 featured plans (prefer canonical IDs in exact tier order)
   let featuredPlans = FEATURED_PLAN_IDS.map((fId) =>
     plans.find((p) => p.canonicalId === fId || normalizePlanId(p.id) === fId)
   ).filter(Boolean);
 
-  if (featuredPlans.length < 5) {
-    const flagged = plans.filter((p) => p.popular);
-    if (featuredPlans.length === 0) {
-      featuredPlans = plans.slice(0, 5);
-    } else if (flagged.length > 0 && !featuredPlans.some((p) => p.popular)) {
-      featuredPlans = [...featuredPlans];
-    }
+  if (featuredPlans.length === 0) {
+    featuredPlans = plans.slice(0, 5);
   }
+
+  const baseAccess =
+    Array.isArray(root.baseAccess) && root.baseAccess.length > 0
+      ? root.baseAccess.map((s) => String(s || '').trim()).filter(Boolean)
+      : [...DEFAULT_BASE_ACCESS];
+
+  const usageDisclaimer =
+    typeof root.usageDisclaimer === 'string' && root.usageDisclaimer.trim()
+      ? root.usageDisclaimer.trim()
+      : DEFAULT_USAGE_DISCLAIMER;
+
+  const revision = Number.isFinite(Number(root.revision)) && Number(root.revision) >= 0
+    ? Math.round(Number(root.revision))
+    : 0;
+  const isPreview = Boolean(root.isPreview);
+  const effectiveAt = typeof root.effectiveAt === 'string' && root.effectiveAt.trim()
+    ? root.effectiveAt.trim()
+    : null;
+  const currency = typeof root.currency === 'string' && root.currency.trim()
+    ? root.currency.trim().toUpperCase()
+    : 'INR';
 
   return {
     source: 'live',
+    revision,
+    isPreview,
+    effectiveAt,
+    currency,
     crmOrigin: sanitizeOrigin(crmOrigin),
+    baseAccess,
+    usageDisclaimer,
     cycles,
     plans,
     featuredPlans,
@@ -883,9 +1152,9 @@ function normalizeLiveCatalogPayload(payload, crmOrigin) {
 }
 
 /**
- * Fetches published SaaS pricing from GET <CRM_ORIGIN>/api/public/saas-pricing.
- * Uses redirect:'manual' and strict content-type/JSON checks so auth redirects (e.g. 307 /login)
- * cleanly fall back to the verified reference catalog without throwing or exposing internal errors.
+ * Fetches published SaaS pricing from GET <CRM_ORIGIN>/api/public/saas-pricing (server-side ISR 60s).
+ * Uses redirect:'manual' and strict content-type/JSON checks so auth redirects or outages
+ * cleanly fall back to the resilient local catalog without crashing or rendering blank cards.
  */
 export async function fetchPublishedSpcCatalog(overrideOrigin) {
   const crmOrigin = sanitizeOrigin(overrideOrigin || getCrmOrigin());
@@ -901,7 +1170,7 @@ export async function fetchPublishedSpcCatalog(overrideOrigin) {
       headers: {
         Accept: 'application/json',
       },
-      next: { revalidate: 300 },
+      next: { revalidate: CATALOG_REVALIDATE_SECONDS },
       signal: controller.signal,
     });
 
@@ -922,6 +1191,41 @@ export async function fetchPublishedSpcCatalog(overrideOrigin) {
     return normalized;
   } catch {
     return buildFallbackCatalog(crmOrigin);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Optional client-side refresh so published CRM price/plan updates reflect immediately
+ * even if the CDN edge serves a brief stale HTML response. Returns null on any error/timeout.
+ */
+export async function fetchPublishedSpcCatalogClient(crmOrigin) {
+  const origin = sanitizeOrigin(crmOrigin || getCrmOrigin());
+  const endpoint = `${origin}/api/public/saas-pricing`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return null;
+    const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('application/json')) return null;
+
+    const payload = await res.json();
+    return normalizeLiveCatalogPayload(payload, origin);
+  } catch {
+    return null;
   } finally {
     clearTimeout(timer);
   }

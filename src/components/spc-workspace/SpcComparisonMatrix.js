@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -13,7 +13,7 @@ import {
 import {
   MATRIX_CATEGORIES,
   CORE_INCLUDED_ROWS,
-  computeCycleAmountsPaise,
+  getPlanCycleAmounts,
   formatInrFromPaise,
   formatBranchLimit,
   formatAddonChip,
@@ -25,6 +25,7 @@ import styles from './SpcWorkspace.module.css';
 function getModePillClass(mode) {
   if (mode === 'Live') return `${styles.matrixModePill} ${styles.matrixModeLive}`;
   if (mode === 'Geo') return `${styles.matrixModePill} ${styles.matrixModeGeo}`;
+  if (mode === 'Optional') return `${styles.matrixModePill} ${styles.matrixModeOptional}`;
   return `${styles.matrixModePill} ${styles.matrixModeNormal}`;
 }
 
@@ -47,6 +48,13 @@ export default function SpcComparisonMatrix({
   });
   const [collapsedCategories, setCollapsedCategories] = useState(() => new Set());
 
+  useEffect(() => {
+    if (highlightPlanId && !plans.some((p) => p.id === highlightPlanId)) {
+      const popular = plans.find((p) => p.popular);
+      setHighlightPlanId(popular ? popular.id : plans[0]?.id || '');
+    }
+  }, [plans, highlightPlanId]);
+
   const activeCycle = useMemo(
     () => cycles.find((c) => c.id === activeCycleId) || cycles[0],
     [cycles, activeCycleId]
@@ -60,11 +68,7 @@ export default function SpcComparisonMatrix({
   const planMetrics = useMemo(() => {
     const map = {};
     for (const plan of plans) {
-      const amounts = computeCycleAmountsPaise(
-        plan.monthlyPaise,
-        activeCycle.months,
-        activeCycle.discountPct
-      );
+      const amounts = getPlanCycleAmounts(plan, activeCycle);
       const standalone = computePlanStandaloneMonthlyPaise(plan.featureKeys, featureMap);
       const featureSet = new Set(plan.featureKeys || []);
       map[plan.id] = { amounts, standalone, featureSet };
@@ -117,8 +121,15 @@ export default function SpcComparisonMatrix({
             id: 'overview_attendance_mode',
             type: 'overview_attendance_mode',
             label: 'Attendance Mode',
-            subtitle: 'Normal / Geo / Live GPS',
+            subtitle: 'Normal / Geo / Live / Optional',
             differs: new Set(plans.map((p) => p.attendanceMode)).size > 1,
+          },
+          {
+            id: 'overview_trial',
+            type: 'overview_trial',
+            label: 'Free Trial',
+            subtitle: '3-day trial eligibility',
+            differs: new Set(plans.map((p) => Boolean(p.trial))).size > 1,
           },
           {
             id: 'overview_standalone_value',
@@ -143,7 +154,7 @@ export default function SpcComparisonMatrix({
         type: 'core_included',
         label: row.label,
         subtitle: row.subtitle,
-        differs: false, // Included identically on ALL plans
+        differs: false,
       }));
 
       const categoryFeatures = features
@@ -168,7 +179,7 @@ export default function SpcComparisonMatrix({
         ...category,
         rows: [...coreRows, ...categoryFeatures],
       };
-    });
+    }).filter((cat) => cat.rows.length > 0);
   }, [activeCycle, plans, features, planMetrics]);
 
   const totalCategoryCount = rawCategoriesWithRows.length;
@@ -198,6 +209,11 @@ export default function SpcComparisonMatrix({
     [visibleCategories]
   );
 
+  const hasOptionalMode = useMemo(
+    () => plans.some((p) => p.attendanceMode === 'Optional'),
+    [plans]
+  );
+
   const toggleCategory = (categoryId) => {
     setCollapsedCategories((prev) => {
       const next = new Set(prev);
@@ -209,7 +225,7 @@ export default function SpcComparisonMatrix({
 
   const expandAll = () => setCollapsedCategories(new Set());
   const collapseAll = () =>
-    setCollapsedCategories(new Set(MATRIX_CATEGORIES.map((c) => c.id)));
+    setCollapsedCategories(new Set(rawCategoriesWithRows.map((c) => c.id)));
 
   const linksGlobal = buildCrmLinks(crmOrigin, {
     users,
@@ -234,7 +250,7 @@ export default function SpcComparisonMatrix({
               {formatInrFromPaise(amounts.effectiveMonthlyPaise)}
             </span>
             <span className={styles.matrixPriceSub}>
-              -{activeCycle.discountPct}%
+              -{amounts.discountPercent ?? activeCycle.discountPct}%
             </span>
           </div>
         );
@@ -255,6 +271,14 @@ export default function SpcComparisonMatrix({
           <span className={getModePillClass(plan.attendanceMode)}>
             {plan.attendanceMode}
           </span>
+        );
+      case 'overview_trial':
+        return plan.trial === true ? (
+          <span className={`${styles.matrixModePill} ${styles.matrixModeNormal}`}>
+            3-Day Trial
+          </span>
+        ) : (
+          <span className={styles.badgeAddon}>Paid only</span>
         );
       case 'overview_standalone_value':
         return (
@@ -278,14 +302,14 @@ export default function SpcComparisonMatrix({
       case 'feature': {
         const key = row.feature.key;
         const explicitState = plan.featureStates?.[key];
-        if (explicitState === 'limited') {
+        if (explicitState === 'limited' || explicitState === 'partial') {
           return (
             <span className={styles.badgeLimited} title="Limited access in this tier">
               Limited
             </span>
           );
         }
-        if (featureSet.has(key)) {
+        if (explicitState === 'included' || (!explicitState && featureSet.has(key))) {
           return (
             <span className={styles.badgeIncluded} title="Included" aria-label="Included">
               <Check size={12} strokeWidth={3} />
@@ -315,6 +339,9 @@ export default function SpcComparisonMatrix({
     }
     if (row.type === 'overview_attendance_mode') {
       return <span style={{ fontSize: '0.64rem', color: '#475569', fontWeight: 600 }}>By pick</span>;
+    }
+    if (row.type === 'overview_trial') {
+      return <span style={{ fontSize: '0.64rem', color: '#64748b' }}>By plan</span>;
     }
     if (row.type === 'overview_standalone_value') {
       return <span style={{ fontSize: '0.64rem', color: '#64748b' }}>À-la-carte</span>;
@@ -420,7 +447,7 @@ export default function SpcComparisonMatrix({
       </div>
 
       <div className={styles.scrollHint}>
-        Scroll horizontally to compare all 12 columns (left module column stays pinned).
+        Scroll horizontally to compare all {plans.length + 2} columns (left module column stays pinned).
       </div>
 
       {/* Responsive Scroll Wrapper with Sticky Left Column */}
@@ -435,6 +462,7 @@ export default function SpcComparisonMatrix({
               {plans.map((plan) => {
                 const isHighlighted = highlightPlanId === plan.id;
                 const amounts = planMetrics[plan.id].amounts;
+                const badgeLabel = (plan.badge || '').trim() || (plan.popular ? '★ POPULAR' : '');
                 return (
                   <th
                     key={plan.id}
@@ -442,8 +470,8 @@ export default function SpcComparisonMatrix({
                     className={isHighlighted ? styles.highlightedCol : undefined}
                   >
                     <div className={styles.planColHeaderInner}>
-                      {plan.popular && (
-                        <span className={styles.matrixPopularBadge}>★ POPULAR</span>
+                      {badgeLabel && (
+                        <span className={styles.matrixPopularBadge}>{badgeLabel}</span>
                       )}
                       <span className={styles.planHeaderName}>{plan.name}</span>
                       <span className={styles.planHeaderSub}>
@@ -628,6 +656,9 @@ export default function SpcComparisonMatrix({
           <span className={`${styles.matrixModePill} ${styles.matrixModeNormal}`}>Normal</span>
           <span className={`${styles.matrixModePill} ${styles.matrixModeGeo}`}>Geo</span>
           <span className={`${styles.matrixModePill} ${styles.matrixModeLive}`}>Live</span>
+          {hasOptionalMode && (
+            <span className={`${styles.matrixModePill} ${styles.matrixModeOptional}`}>Optional</span>
+          )}
           Attendance modes
         </span>
       </div>

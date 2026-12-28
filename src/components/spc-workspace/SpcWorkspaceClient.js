@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Building2,
@@ -21,12 +21,18 @@ import {
 } from 'lucide-react';
 import {
   SPC_WORKSPACE_FAQS,
+  DEFAULT_BASE_ACCESS,
+  DEFAULT_USAGE_DISCLAIMER,
   computeCycleAmountsPaise,
+  getPlanCycleAmounts,
   formatInrFromPaise,
   formatBranchLimit,
   getLowestCostBranchPackMix,
   computePlanStandaloneMonthlyPaise,
   getNewlyIncludedFeatureKeys,
+  getFirstTrialPlan,
+  getCatalogFingerprint,
+  fetchPublishedSpcCatalogClient,
   buildCrmLinks,
 } from '../../lib/spcCatalog';
 import SpcComparisonMatrix from './SpcComparisonMatrix';
@@ -36,12 +42,50 @@ import styles from './SpcWorkspace.module.css';
 function getModeBadgeClass(mode) {
   if (mode === 'Live') return `${styles.modePill} ${styles.modeLive}`;
   if (mode === 'Geo') return `${styles.modePill} ${styles.modeGeo}`;
+  if (mode === 'Optional') return `${styles.modePill} ${styles.modeOptional}`;
   return `${styles.modePill} ${styles.modeNormal}`;
 }
 
-export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
+export default function SpcWorkspaceClient({ initialCatalog, catalog: propCatalog, crmOrigin }) {
+  const [catalog, setCatalog] = useState(initialCatalog || propCatalog);
+
+  useEffect(() => {
+    const incoming = initialCatalog || propCatalog;
+    if (incoming) {
+      setCatalog((prev) =>
+        getCatalogFingerprint(prev) === getCatalogFingerprint(incoming) ? prev : incoming
+      );
+    }
+  }, [initialCatalog, propCatalog]);
+
+  // Quiet background refresh on client mount so CRM updates appear immediately even behind CDN cache.
+  // Only executes from CORS-allowed production origins (localhost/previews rely on SSR ISR 60s).
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const host = window.location.hostname;
+    const isCorsAllowedOrigin =
+      host === 'supujacreations.com' ||
+      host === 'www.supujacreations.com' ||
+      window.location.origin === crmOrigin;
+    if (!isCorsAllowedOrigin) return undefined;
+
+    let active = true;
+    fetchPublishedSpcCatalogClient(crmOrigin).then((fresh) => {
+      if (!active || !fresh) return;
+      setCatalog((prev) =>
+        getCatalogFingerprint(prev) === getCatalogFingerprint(fresh) ? prev : fresh
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [crmOrigin]);
+
   const {
     source,
+    revision = 0,
+    isPreview = false,
+    effectiveAt = null,
     cycles,
     plans,
     featuredPlans,
@@ -50,6 +94,8 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
     whatsappSetupFeePaise,
     lowestPlanMonthlyPaise,
     highestPlanMonthlyPaise,
+    baseAccess = DEFAULT_BASE_ACCESS,
+    usageDisclaimer = DEFAULT_USAGE_DISCLAIMER,
   } = catalog;
 
   const [billingCycleId, setBillingCycleId] = useState('yearly');
@@ -57,6 +103,12 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
   const [branches, setBranches] = useState(1);
   const [viewMode, setViewMode] = useState('featured'); // 'featured' | 'matrix'
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
+
+  useEffect(() => {
+    if (cycles.length > 0 && !cycles.some((c) => c.id === billingCycleId)) {
+      setBillingCycleId(cycles[cycles.length - 1].id);
+    }
+  }, [cycles, billingCycleId]);
 
   const safeUsers = Math.max(1, Math.min(100000, Math.round(Number(users) || 1)));
   const safeBranches = Math.max(1, Math.min(10000, Math.round(Number(branches) || 1)));
@@ -71,6 +123,11 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
     [features]
   );
 
+  const firstTrialPlan = useMemo(
+    () => getFirstTrialPlan(featuredPlans, plans),
+    [featuredPlans, plans]
+  );
+
   const globalLinks = useMemo(
     () =>
       buildCrmLinks(crmOrigin, {
@@ -81,8 +138,28 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
     [crmOrigin, safeUsers, safeBranches, activeCycle.months]
   );
 
+  const firstTrialLinks = useMemo(
+    () =>
+      firstTrialPlan
+        ? buildCrmLinks(crmOrigin, {
+            planId: firstTrialPlan.id,
+            users: safeUsers,
+            branches: safeBranches,
+            months: activeCycle.months,
+          })
+        : null,
+    [crmOrigin, firstTrialPlan, safeUsers, safeBranches, activeCycle.months]
+  );
+
   const lowPriceStr = formatInrFromPaise(lowestPlanMonthlyPaise);
   const highPriceStr = formatInrFromPaise(highestPlanMonthlyPaise);
+
+  const effectiveDateLabel = useMemo(() => {
+    if (!effectiveAt) return '';
+    const d = new Date(effectiveAt);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }, [effectiveAt]);
 
   const handleOpenMatrix = () => {
     setViewMode('matrix');
@@ -103,6 +180,15 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
       });
     }
   };
+
+  const syncStatusLabel =
+    source === 'live'
+      ? isPreview
+        ? 'Live Catalog Synced (Preview)'
+        : revision > 0
+          ? `Live Catalog Synced · Rev #${revision}`
+          : 'Live Catalog Synced'
+      : 'Published Reference Rates';
 
   return (
     <div className={styles.pageRoot}>
@@ -133,12 +219,14 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
 
             <div className={styles.heroCtas}>
               <a
-                href={globalLinks.trialHero}
+                href={firstTrialLinks ? firstTrialLinks.startTrial : globalLinks.trialHero}
                 target="_blank"
                 rel="noreferrer"
                 className={styles.ctaPrimaryGold}
               >
-                Start 3-Day Free Trial
+                {firstTrialPlan
+                  ? `Start 3-Day Free Trial`
+                  : 'Get Started'}
                 <ArrowUpRight size={17} />
               </a>
 
@@ -175,6 +263,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
           2. BILLING CYCLE TOGGLE & OPTIONAL CALCULATOR
           ================================================================= */}
       <section id="pricing-plans" className={styles.pricingBand} aria-label="Plans and pricing">
+        <div id="pricing" style={{ scrollMarginTop: '90px' }} aria-hidden="true" />
         <div className={styles.wideContainer}>
           <div className={styles.controlPanel}>
             <div className={styles.cycleGroup} role="group" aria-label="Select billing cycle">
@@ -277,6 +366,11 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
               className={`${styles.syncBadge} ${
                 source === 'live' ? '' : styles.syncBadgeFallback
               }`}
+              title={
+                source === 'live'
+                  ? `Synced from live CRM catalog${effectiveDateLabel ? ` (effective ${effectiveDateLabel})` : ''}`
+                  : 'Temporarily showing resilient fallback catalog'
+              }
             >
               <span
                 className={styles.liveDot}
@@ -286,7 +380,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                 }}
                 aria-hidden="true"
               />
-              {source === 'live' ? 'Live Catalog Synced' : 'Published Reference Rates'}
+              {syncStatusLabel}
             </span>
 
             <span>
@@ -309,7 +403,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
           {/* =================================================================
               3. DEFAULT VIEW — 5 COMPACT FEATURED PLAN CARDS
               OR
-              5. FULL COLLAPSIBLE 12-COLUMN COMPARISON MATRIX
+              5. FULL COLLAPSIBLE COMPARISON MATRIX
               ================================================================= */}
           {viewMode === 'featured' ? (
             <>
@@ -317,11 +411,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                 {featuredPlans.map((plan, idx) => {
                   const prevPlan = idx > 0 ? featuredPlans[idx - 1] : null;
                   const newFeatureKeys = getNewlyIncludedFeatureKeys(plan, prevPlan);
-                  const cycleAmounts = computeCycleAmountsPaise(
-                    plan.monthlyPaise,
-                    activeCycle.months,
-                    activeCycle.discountPct
-                  );
+                  const cycleAmounts = getPlanCycleAmounts(plan, activeCycle);
                   const standalone = computePlanStandaloneMonthlyPaise(plan.featureKeys, featureMap);
 
                   const extraBranches =
@@ -345,15 +435,16 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                     months: activeCycle.months,
                   });
 
-                  const isDiscounted = activeCycle.discountPct > 0;
+                  const isDiscounted = (cycleAmounts.discountPercent ?? activeCycle.discountPct) > 0;
+                  const badgeLabel = (plan.badge || '').trim() || (plan.popular ? '★ POPULAR' : '');
 
                   return (
                     <article
                       key={plan.id}
                       className={`${styles.planCard} ${plan.popular ? styles.planCardPopular : ''}`}
                     >
-                      {plan.popular && (
-                        <div className={styles.popularRibbon}>★ POPULAR</div>
+                      {badgeLabel && (
+                        <div className={styles.popularRibbon}>{badgeLabel}</div>
                       )}
 
                       <div className={styles.cardHeader}>
@@ -412,9 +503,14 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                         )}
                       </div>
 
-                      <div className={styles.branchBadge}>
-                        <Building2 size={13} color="#f5d77f" aria-hidden="true" />
-                        <span>{formatBranchLimit(plan.branchLimit, { includeHqSuffix: true })}</span>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', marginBottom: '0.62rem' }}>
+                        <div className={styles.branchBadge} style={{ marginBottom: 0 }}>
+                          <Building2 size={13} color="#f5d77f" aria-hidden="true" />
+                          <span>{formatBranchLimit(plan.branchLimit, { includeHqSuffix: true })}</span>
+                        </div>
+                        {plan.trial === true && (
+                          <span className={styles.trialPillCard}>3-Day Free Trial</span>
+                        )}
                       </div>
 
                       <div
@@ -444,6 +540,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                         {newFeatureKeys.map((key) => {
                           const feature = featureMap[key];
                           if (!feature) return null;
+                          const state = plan.featureStates?.[key];
                           return (
                             <li key={key} className={styles.featureItem}>
                               <Check
@@ -454,6 +551,9 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                               />
                               <span>
                                 {feature.label}
+                                {state === 'limited' && (
+                                  <span className={styles.featureUnitTag}>(Limited)</span>
+                                )}
                                 {feature.unit === 'company' && (
                                   <span className={styles.featureUnitTag}>
                                     ({formatInrFromPaise(feature.monthlyPaise)}/co)
@@ -467,7 +567,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
 
                       {!prevPlan && (
                         <div className={styles.cardCoreNote}>
-                          Also includes Home, Team, Basic Settings, User Manage &amp; Location Master (View+Req; Edit: Master).
+                          Also includes {baseAccess.join(' · ')}.
                         </div>
                       )}
 
@@ -481,7 +581,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                           Buy Now
                         </a>
 
-                        {plan.trial === true && (
+                        {plan.trial === true ? (
                           <a
                             href={planLinks.startTrial}
                             target="_blank"
@@ -490,7 +590,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                           >
                             Start Free Trial
                           </a>
-                        )}
+                        ) : null}
 
                         <a
                           href={planLinks.customizePlan}
@@ -500,31 +600,32 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
                         >
                           Customize / Hybrid
                         </a>
+
+                        {plan.trial !== true && firstTrialPlan && firstTrialLinks && (
+                          <a
+                            href={firstTrialLinks.startTrial}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={styles.trialAltLink}
+                          >
+                            Free Trial on {firstTrialPlan.name}
+                          </a>
+                        )}
                       </div>
                     </article>
                   );
                 })}
               </div>
 
-              {/* Included on ALL plans compact strip */}
+              {/* Included on ALL plans compact strip (live-synced baseAccess) */}
               <div className={styles.coreAllBanner}>
                 <strong style={{ color: '#6ee7b7' }}>Included on all plans:</strong>
-                <span className={styles.coreAllItem}>
-                  <Check size={13} color="#10b981" aria-hidden="true" />
-                  Home, Team &amp; Basic Settings
-                </span>
-                <span className={styles.coreAllItem}>
-                  <Check size={13} color="#10b981" aria-hidden="true" />
-                  User Manage (authorised admins)
-                </span>
-                <span className={styles.coreAllItem}>
-                  <Check size={13} color="#10b981" aria-hidden="true" />
-                  Location Master (view &amp; add request; edit Master Admin only)
-                </span>
-                <span className={styles.coreAllItem}>
-                  <Check size={13} color="#10b981" aria-hidden="true" />
-                  All stages for licensed modules
-                </span>
+                {baseAccess.map((item) => (
+                  <span key={item} className={styles.coreAllItem}>
+                    <Check size={13} color="#10b981" aria-hidden="true" />
+                    {item}
+                  </span>
+                ))}
               </div>
             </>
           ) : (
@@ -701,7 +802,7 @@ export default function SpcWorkspaceClient({ catalog, crmOrigin }) {
               </div>
               <h3 className={styles.transparencyTitle}>Separate Usage &amp; GST</h3>
               <p className={styles.transparencyBody}>
-                Cloud Calling minutes, Meta WhatsApp conversation charges, SMS/RCS, AI tokens, AI Voice minutes, and additional storage are metered separately and excluded from fixed licence fees. GST applies as per invoice tax configuration (CGST+SGST intra-state / IGST inter-state).
+                {usageDisclaimer} GST applies as per invoice tax configuration (CGST+SGST intra-state / IGST inter-state).
               </p>
             </div>
           </div>
